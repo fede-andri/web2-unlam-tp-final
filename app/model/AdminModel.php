@@ -171,7 +171,8 @@ class AdminModel
         ];
     }
 
-        public function obtenerAciertosPorRango(){
+        public function obtenerAciertosPorRango($periodo){
+            $filtro = $this->obtenerFiltroPeriodo($periodo,"pp.fecha");
             $sql = "
                 SELECT
                     p.usuario_id,
@@ -185,6 +186,8 @@ class AdminModel
                 FROM partida_pregunta pp
                 INNER JOIN partidas p
                     ON p.id = pp.partida_id
+                WHERE 1 = 1
+                $filtro
                 GROUP BY p.usuario_id
             ";
 
