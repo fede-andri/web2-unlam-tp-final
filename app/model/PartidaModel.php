@@ -388,14 +388,34 @@ class PartidaModel
         return true;
     }
 
-    public function reemplazarPreguntaReportada(int $partidaId, int $preguntaId): bool
+    // Preguntas que salieron en una partida, en orden, con cómo le fue al jugador
+    // y si ya las reportó (para la pantalla de resultado).
+    public function getPreguntasDePartida(int $partidaId, int $usuarioId): array
     {
-        $this->database->execute(
-            "DELETE FROM partida_pregunta WHERE partida_id = ? AND pregunta_id = ? AND respuesta_elegida_id IS NULL",
-            [$partidaId, $preguntaId]
-        );
+        return $this->database->queryAll(
+            "SELECT pp.pregunta_id, p.enunciado, pp.acerto,
+                    pp.respuesta_elegida_id IS NULL AS sin_responder,
+                    EXISTS (SELECT 1 FROM reportes r
+                             WHERE r.pregunta_id = pp.pregunta_id AND r.usuario_id = ?) AS ya_reportada
+             FROM partida_pregunta pp
+             JOIN preguntas p ON p.id = pp.pregunta_id
+             WHERE pp.partida_id = ?
+             ORDER BY pp.id",
+            [$usuarioId, $partidaId]
+        ) ?: [];
+    }
 
-        return $this->asignarSiguientePregunta($partidaId);
+    // Solo se puede reportar una pregunta que salió en una partida YA TERMINADA del propio jugador:
+    // así reportar no sirve para saltearse una pregunta en juego.
+    public function preguntaDePartidaTerminada(int $partidaId, int $usuarioId, int $preguntaId): bool
+    {
+        return $this->database->queryOne(
+            "SELECT 1
+             FROM partidas pa
+             JOIN partida_pregunta pp ON pp.partida_id = pa.id
+             WHERE pa.id = ? AND pa.usuario_id = ? AND pa.estado = 'TERMINADA' AND pp.pregunta_id = ?",
+            [$partidaId, $usuarioId, $preguntaId]
+        ) !== null;
     }
 
     public function getCategorias()

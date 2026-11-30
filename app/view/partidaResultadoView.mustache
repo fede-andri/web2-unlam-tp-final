@@ -104,6 +104,10 @@
                         <dd>{{partidas_jugadas}}</dd>
                     </div>
                     <div>
+                        <dt>Preguntas jugadas</dt>
+                        <dd>{{cantidad_preguntas}}</dd>
+                    </div>
+                    <div>
                         <dt>Puntaje de partida</dt>
                         <dd>{{puntaje}}</dd>
                     </div>
@@ -113,6 +117,39 @@
                     </div>
                 </dl>
             {{/estadisticas}}
+
+            {{#hay_preguntas_jugadas}}
+                <section class="game-result-preguntas" aria-labelledby="preguntas-partida-titulo">
+                    <h2 id="preguntas-partida-titulo">
+                        Preguntas de esta partida <span class="game-result-cantidad">{{cantidad_preguntas}}</span>
+                    </h2>
+                    <p class="game-result-ayuda">¿Alguna estaba mal formulada o tenía un error? Reportala y un editor la revisará.</p>
+
+                    <ol class="game-result-lista">
+                        {{#preguntas_jugadas}}
+                            <li class="game-result-item">
+                                <span class="game-result-num" aria-hidden="true">{{numero}}</span>
+                                <div class="game-result-item-texto">
+                                    <p class="mb-1">{{enunciado}}</p>
+                                    <span class="game-result-estado game-result-estado--{{resultado_clase}}">{{resultado_texto}}</span>
+                                </div>
+                                <div class="game-result-item-accion">
+                                    {{#ya_reportada}}
+                                        <span class="game-result-reportada">✓ Reportada</span>
+                                    {{/ya_reportada}}
+                                    {{^ya_reportada}}
+                                        <button type="button" class="btn-reportar"
+                                                data-pregunta-id="{{pregunta_id}}" data-numero="{{numero}}"
+                                                aria-label="Reportar la pregunta {{numero}}">
+                                            <i class="bi bi-flag" aria-hidden="true"></i> Reportar
+                                        </button>
+                                    {{/ya_reportada}}
+                                </div>
+                            </li>
+                        {{/preguntas_jugadas}}
+                    </ol>
+                </section>
+            {{/hay_preguntas_jugadas}}
 
             <div class="game-result-actions">
                 <form method="POST" action="{{jugar_url}}">
@@ -125,6 +162,47 @@
     </section>
 
 </main>
+
+{{#hay_preguntas_jugadas}}
+    <!-- Modal para reportar una pregunta de la partida (se envía por AJAX) -->
+    <div class="modal fade" id="modalReportar" tabindex="-1" aria-labelledby="modalReportarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-reporte">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modalReportarLabel">Reportar la pregunta <span id="reporte-numero"></span></h2>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form method="POST" action="{{reportar_url}}" id="form-reportar">
+                    <input type="hidden" name="partida_id" value="{{partida_id}}">
+                    <input type="hidden" name="pregunta_id" id="reporte-pregunta-id" value="">
+
+                    <div class="modal-body py-4">
+                        <div id="reporte-mensaje" class="alert d-none mb-3" role="status" aria-live="polite"></div>
+
+                        <div id="reporte-campos">
+                            <p class="small mb-3 modal-reporte-ayuda">La pregunta sale de las partidas y queda para que un editor la revise.</p>
+                            <label for="motivo" class="form-label">Motivo del reporte</label>
+                            <select class="form-select" id="motivo" name="motivo" required>
+                                <option value="Respuesta correcta errónea o mal marcada">La respuesta correcta está mal o es errónea</option>
+                                <option value="Enunciado confuso o con errores ortográficos">Enunciado confuso o con faltas de ortografía</option>
+                                <option value="Pregunta duplicada o desactualizada">Pregunta duplicada o desactualizada</option>
+                                <option value="Categoría incorrecta">No corresponde a esta categoría</option>
+                                <option value="Contenido inapropiado">Contenido inapropiado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-accent" data-bs-dismiss="modal" id="reporte-cancelar">Cancelar</button>
+                        <button type="submit" class="btn btn-danger" id="reporte-enviar">Confirmar reporte</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{base_path_url}}/public/js/reportar-pregunta.js"></script>
+{{/hay_preguntas_jugadas}}
 
 </body>
 </html>
