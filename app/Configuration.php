@@ -20,12 +20,14 @@ use app\model\EventoModel;
 use app\model\LobbyModel;
 use app\model\LoginModel;
 use app\model\LugaresModel;
+use app\model\MonitorModel;
 use app\model\PartidaModel;
 use app\model\PreguntaModel;
 use app\model\RankingModel;
 use app\model\ReservaModel;
 use app\model\UsuarioModel;
 use app\service\MailService;
+use app\service\MonitorCodigoService;
 use app\controller\EditorController;
 use app\model\EditorModel;
 use MustacheRender;
@@ -114,8 +116,15 @@ class Configuration
             $this->getRender(),
             $this->getUsuarioModel(),
             $this->getAppConfig(),
-            $this->getAdminModel()
+            $this->getAdminModel(),
+            $this->getMonitorModel(),
+            new MonitorCodigoService()
         );
+    }
+
+    private function getMonitorModel()
+    {
+        return new MonitorModel($this->getDatabase());
     }
 
     // Los privados
@@ -237,6 +246,27 @@ class Configuration
             'base_url'      => $appConfig['base_path_url'],
             'base_path_url' => $appConfig['base_path_url'],
         ]);
+    }
+
+    // Marca la última actividad del usuario logueado (la usa el monitor del admin).
+    // Se escribe como mucho cada 15 segundos por sesión para no cargar la base.
+    public function registrarActividad()
+    {
+        if (!isset($_SESSION['usuario_id'])) {
+            return;
+        }
+
+        $ahora = time();
+        if (($ahora - ($_SESSION['actividad_registrada'] ?? 0)) < 15) {
+            return;
+        }
+
+        try {
+            $this->getUsuarioModel()->registrarActividad((int) $_SESSION['usuario_id']);
+            $_SESSION['actividad_registrada'] = $ahora;
+        } catch (\PDOException $e) {
+            // Si falta correr migracion-monitor.sql, la app sigue funcionando igual
+        }
     }
 
     public function getRouter()

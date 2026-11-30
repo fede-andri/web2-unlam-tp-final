@@ -326,7 +326,7 @@ class PartidaModel
     public function terminarPartida(int $partidaId)
     {
         $this->database->execute(
-            "UPDATE partidas SET estado = 'TERMINADA', pregunta_actual_id = NULL WHERE id = ?",
+            "UPDATE partidas SET estado = 'TERMINADA', pregunta_actual_id = NULL, fecha_fin = NOW() WHERE id = ?",
             [$partidaId]
         );
     }
