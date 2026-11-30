@@ -39,6 +39,7 @@ class PerfilController
         $foto = !empty($usuario['foto']) ? $usuario['foto'] : 'default.png';
 
         $stats = $this->usuarioModel->buscarPerfilPublico($usuario['usuario'] ?? '');
+        $esEditor = strtoupper((string) ($usuario['rol'] ?? '')) === 'EDITOR';
 
         $data = [
             // Datos del perfil
@@ -78,6 +79,10 @@ class PerfilController
             'mostrar_logout'   => true,
             'logout_url'       => $this->appConfig['base_path_url'] . $this->appConfig['logout_url'],
         ];
+
+        // Header y textos según el rol: los editores no ven Ranking, lobby ni datos de jugador
+        $data = array_merge($data, $this->datosHeader($esEditor));
+        $data['es_editor'] = $esEditor;
 
         if (!empty($usuario['latitud']) && !empty($usuario['longitud'])) {
             $data['tiene_ubicacion'] = true;
@@ -321,6 +326,12 @@ class PerfilController
 
     public function ver()
     {
+        // Los perfiles públicos son de jugadores: un editor con sesión vuelve a su panel
+        if ($this->esEditorActual()) {
+            header('Location:' . $this->appConfig['base_path_url'] . '/editor/show');
+            exit();
+        }
+
         $nombreUsuario = trim($_GET['usuario'] ?? '');
 
         // Si el perfil pedido es el propio, se muestra la versión editable
@@ -401,21 +412,43 @@ class PerfilController
             . $this->appConfig['base_path_url'] . '/perfil/ver?usuario=' . rawurlencode($usuario);
     }
 
-    private function datosHeader()
+    // Datos del header. Los editores no ven "Inicio" ni "Ranking" y vuelven a su panel.
+    private function datosHeader($esEditor = null)
     {
+        if ($esEditor === null) {
+            $esEditor = $this->esEditorActual();
+        }
+
         $base = $this->appConfig['base_path_url'];
+        $inicio = $base . ($esEditor ? '/editor/show' : $this->appConfig['lobby_url']);
 
         return [
+            'home_url'         => $inicio,
             'base_url'         => $base,
-            'mostrar_inicio'   => true,
-            'mostrar_ranking'  => true,
+            'mostrar_inicio'   => !$esEditor,
+            'mostrar_ranking'  => !$esEditor,
             'ranking_show_url' => $base . $this->appConfig['ranking_show_url'],
             'mostrar_perfil'   => true,
             'perfil_url'       => $base . $this->appConfig['perfil_url'],
+            'mostrar_editor'   => $esEditor,
+            'editor_url'       => $base . '/editor/show',
             'mostrar_logout'   => true,
             'logout_url'       => $base . $this->appConfig['logout_url'],
-            'volver_url'       => $base . $this->appConfig['lobby_url'],
+            'volver_url'       => $inicio,
+            'volver_texto'     => $esEditor ? 'Volver al panel de editor' : 'Volver al lobby',
         ];
+    }
+
+    // ¿La persona con sesión iniciada es editor? (se lee de la base, no de la sesión)
+    private function esEditorActual(): bool
+    {
+        if (!isset($_SESSION['usuario_id'])) {
+            return false;
+        }
+
+        $usuario = $this->usuarioModel->buscarPorId((int) $_SESSION['usuario_id']);
+
+        return $usuario && strtoupper((string) ($usuario['rol'] ?? '')) === 'EDITOR';
     }
 
     private function formatearFecha($fecha)

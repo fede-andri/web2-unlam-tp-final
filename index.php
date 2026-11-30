@@ -5,6 +5,7 @@ session_start();
 require_once("app/Configuration.php");
 
 $configuration = new \app\Configuration();
+$configuration->registrarActividad();
 $router = $configuration->getRouter();
 
 $router->dispatch(

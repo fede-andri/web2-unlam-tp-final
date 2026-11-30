@@ -11,9 +11,10 @@
           rel="stylesheet"
           integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
           crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
-    <link href="/web2-unlam-tp-final/estilos/aplicacion.css" rel="stylesheet">
-    <link href="/web2-unlam-tp-final/estilos/perfil.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/aplicacion.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/perfil.css" rel="stylesheet">
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -38,16 +39,18 @@
                 <h1 class="aside-title">{{nombre}}</h1>
                 <p class="aside-copy mb-3">@{{usuario}}</p>
 
-                <dl class="perfil-stats">
-                    <div>
-                        <dt>Puntaje total</dt>
-                        <dd>{{puntaje_total}}</dd>
-                    </div>
-                    <div>
-                        <dt>Partidas</dt>
-                        <dd>{{partidas_jugadas}}</dd>
-                    </div>
-                </dl>
+                {{^es_editor}}
+                    <dl class="perfil-stats">
+                        <div>
+                            <dt>Puntaje total</dt>
+                            <dd>{{puntaje_total}}</dd>
+                        </div>
+                        <div>
+                            <dt>Partidas</dt>
+                            <dd>{{partidas_jugadas}}</dd>
+                        </div>
+                    </dl>
+                {{/es_editor}}
 
                 <form method="POST"
                       action="{{subir_foto_url}}"
@@ -80,10 +83,12 @@
                 {{/tiene_foto}}
                 <!-- FIN NUEVO -->
 
-                <div class="mb-2">
-                    {{> components/qrView}}
-                </div>
-                <p class="aside-copy small mb-0">Que te escaneen para ver tu perfil.</p>
+                {{^es_editor}}
+                    <div class="mb-2">
+                        {{> components/qrView}}
+                    </div>
+                    <p class="aside-copy small mb-0">Que te escaneen para ver tu perfil.</p>
+                {{/es_editor}}
             </div>
 
             <p class="aside-footnote">
@@ -171,7 +176,7 @@
                 </div>
 
                 <a href="{{volver_url}}" class="btn btn-outline-accent btn-lg w-100">
-                    Volver al lobby
+                    {{volver_texto}}
                 </a>
 
                 <p class="form-footer">Sistema de Preguntas y Respuestas</p>

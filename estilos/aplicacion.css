@@ -1368,3 +1368,68 @@ body.lobby-page {
 @media (prefers-reduced-motion: reduce) {
     .game-option { transition: none; }
 }
+
+.music-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.music-toggle:hover,
+.music-toggle:focus-visible {
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+.modal-info {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: .375rem;
+    color: #212529;
+    min-height: 42px;
+    padding: .75rem;
+    font-weight: 600;
+}
+
+#editarRolModal .form-label {
+    color: #212529 !important;
+    font-weight: 600 !important;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    header,
+    footer,
+    nav {
+        display: none !important;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    .container {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .card {
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    canvas {
+        max-height: 350px !important;
+    }
+}

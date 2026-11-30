@@ -6,11 +6,14 @@ class Router
     private $defaultController;
     private $defaultMethod;
 
-    public function __construct($config, $defaultController, $defaultMethod)
+    private $appConfig;
+
+    public function __construct($config, $defaultController, $defaultMethod, $appConfig)
     {
         $this->config            = $config;
         $this->defaultController = $defaultController;
         $this->defaultMethod     = $defaultMethod;
+        $this->appConfig         = $appConfig;
     }
 
     public function dispatch($controllerName, $method)
@@ -70,6 +73,7 @@ class Router
 
         $roles = [
             'admin' => ['ADMIN'],
+            'editor' => ['EDITOR'],
             'lobby' => ['JUGADOR'],
             'partida' => ['JUGADOR']
         ];
@@ -78,20 +82,30 @@ class Router
             return;
         }
         if (!isset($_SESSION['usuario_id'])) {
-            header('Location: /web2-unlam-tp-final/login/show');
+            header('Location: ' . $this->appConfig['base_path_url'] . $this->appConfig["login_show_url"]);
             exit();
         }
 
         if (isset($roles[$controller])) {
             $rolUsuario = $_SESSION['rol'] ?? '';
             if (!in_array($rolUsuario, $roles[$controller])) {
-                if ($rolUsuario === 'ADMIN') {
-                    header('Location: /web2-unlam-tp-final/admin/show');
-                    exit();
-                }
-                header('Location: /web2-unlam-tp-final/lobby/show');
+                header('Location: ' . $this->appConfig['base_path_url'] . $this->paginaDeInicio($rolUsuario));
                 exit();
             }
+        }
+    }
+
+    private function paginaDeInicio($rol)
+    {
+        switch ($rol) {
+            case 'ADMIN':
+                return $this->appConfig['admin_show_url'];
+            case 'EDITOR':
+                return '/editor/show';
+            case 'JUGADOR':
+                return $this->appConfig['lobby_url'];
+            default:
+                return $this->appConfig['logout_url'];
         }
     }
 

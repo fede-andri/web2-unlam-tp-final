@@ -19,54 +19,67 @@ class AdminModel
         return (int)$resultadoTotalJugadores['total'];
     }
 
-    public function contarPartidas(){
+    public function contarPartidas($periodo){
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha");
         $resultadoTotalPartidas = $this->database->queryOne("
             SELECT COUNT(*) AS total
             FROM partidas
+            WHERE 1 = 1
+            $filtro
         ");
         return (int)$resultadoTotalPartidas['total'];
     }
 
-    public function contarPreguntasCreadas()
+    public function contarPreguntasCreadas($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha_creacion");
         $resultadoTotalPreguntas = $this->database->queryOne("
             SELECT COUNT(*) AS total
-            FROM preguntas"
+            FROM preguntas
+            WHERE 1 = 1
+            $filtro"
+
         );
         return (int)$resultadoTotalPreguntas['total'];
     }
 
-    public function contarUsuariosNuevosHoy(){
+    public function contarUsuariosNuevosHoy($periodo){
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha_creacion");
         $resultado = $this->database->queryOne("
             SELECT COUNT(*) AS total
             FROM usuarios
-            WHERE DATE(fecha_creacion) = CURDATE()
+            WHERE rol = 'JUGADOR'
+            $filtro
         ");
         return (int)$resultado['total'];
     }
 
-    public function obtenerUsuariosPorPais()
+    public function obtenerUsuariosPorPais($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo,"fecha_creacion");
         $sql = "
             SELECT
                 pais,
                 COUNT(*) AS total
             FROM usuarios
             WHERE rol = 'JUGADOR'
+            $filtro
             GROUP BY pais
             ORDER BY total DESC
         ";
         return $this->database->queryAll($sql);
     }
 
-    public function obtenerUsuariosPorSexo()
+    public function obtenerUsuariosPorSexo($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo,"fecha_creacion");
         $sql = "
         SELECT
             sexo,
             COUNT(*) AS total
         FROM usuarios
         WHERE rol = 'JUGADOR'
+        $filtro
         GROUP BY sexo
     ";
 
@@ -103,8 +116,9 @@ class AdminModel
         ];
     }
 
-    public function obtenerUsuariosPorEdad()
+    public function obtenerUsuariosPorEdad($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo,"fecha_creacion");
         $sql = "
         SELECT
             TIMESTAMPDIFF(
@@ -114,6 +128,7 @@ class AdminModel
             ) AS edad
         FROM usuarios
         WHERE rol = 'JUGADOR'
+        $filtro
     ";
 
         $resultado = $this->database->queryAll($sql);
@@ -165,69 +180,113 @@ class AdminModel
         ];
     }
 
-    public function obtenerAciertosPorRango()
+        public function obtenerAciertosPorRango($periodo){
+            $filtro = $this->obtenerFiltroPeriodo($periodo,"pp.fecha");
+            $sql = "
+                SELECT
+                    p.usuario_id,
+                    SUM(
+                        CASE
+                            WHEN pp.acerto = 1 THEN 1
+                            ELSE 0
+                        END
+                    ) AS aciertos,
+                    COUNT(*) AS respuestas
+                FROM partida_pregunta pp
+                INNER JOIN partidas p
+                    ON p.id = pp.partida_id
+                WHERE 1 = 1
+                $filtro
+                GROUP BY p.usuario_id
+            ";
+
+            $resultado = $this->database->queryAll($sql);
+
+        $rangos = [
+            '0 - 25%'   => 0,
+            '26 - 50%'  => 0,
+            '51 - 75%'  => 0,
+            '76 - 100%' => 0
+        ];
+
+        foreach ($resultado as $fila) {
+            $respuestas = (int)$fila['respuestas'];
+            if ($respuestas === 0) {
+                continue;
+            }
+            $aciertos = (int)$fila['aciertos'];
+            $porcentaje = ($aciertos * 100) / $respuestas;
+
+            if ($porcentaje <= 25) {
+                $rangos['0 - 25%']++;
+            } elseif ($porcentaje <= 50) {
+                $rangos['26 - 50%']++;
+            } elseif ($porcentaje <= 75) {
+                $rangos['51 - 75%']++;
+            } else {
+                $rangos['76 - 100%']++;
+            }
+        }
+        return [
+            [
+                'rango' => '0 - 25%',
+                'total' => $rangos['0 - 25%']
+            ],
+            [
+                'rango' => '26 - 50%',
+                'total' => $rangos['26 - 50%']
+            ],
+            [
+                'rango' => '51 - 75%',
+                'total' => $rangos['51 - 75%']
+            ],
+            [
+                'rango' => '76 - 100%',
+                'total' => $rangos['76 - 100%']
+            ]
+        ];
+    }
+
+    public function obtenerUsuarios()
     {
         $sql = "
             SELECT
-                p.usuario_id,
-                SUM(
-                    CASE
-                        WHEN pp.acerto = 1 THEN 1
-                        ELSE 0
-                    END
-                ) AS aciertos,
-                COUNT(*) AS respuestas
-            FROM partida_pregunta pp
-            INNER JOIN partidas p
-                ON p.id = pp.partida_id
-            GROUP BY p.usuario_id
+                id,
+                nombre,
+                usuario,
+                email,
+                rol,
+                validado,
+                fecha_creacion
+            FROM usuarios
+            ORDER BY fecha_creacion DESC
         ";
+        return $this->database->queryAll($sql);
+    }
 
-        $resultado = $this->database->queryAll($sql);
+    public function actualizarRolUsuario($usuarioId, $rol){
+        $sql = "
+        UPDATE usuarios
+        SET rol = ?
+        WHERE id = ?
+    ";
+        return $this->database->execute(
+            $sql,
+            [
+                $rol,
+                $usuarioId
+            ]
+        );
+    }
 
-    $rangos = [
-        '0 - 25%'   => 0,
-        '26 - 50%'  => 0,
-        '51 - 75%'  => 0,
-        '76 - 100%' => 0
-    ];
-
-    foreach ($resultado as $fila) {
-        $respuestas = (int)$fila['respuestas'];
-        if ($respuestas === 0) {
-            continue;
-        }
-        $aciertos = (int)$fila['aciertos'];
-        $porcentaje = ($aciertos * 100) / $respuestas;
-
-        if ($porcentaje <= 25) {
-            $rangos['0 - 25%']++;
-        } elseif ($porcentaje <= 50) {
-            $rangos['26 - 50%']++;
-        } elseif ($porcentaje <= 75) {
-            $rangos['51 - 75%']++;
-        } else {
-            $rangos['76 - 100%']++;
+    private function obtenerFiltroPeriodo($periodo, $campoFecha){
+        switch ($periodo) {
+            case 'dia': return " AND DATE($campoFecha) = CURDATE() ";
+            case 'semana': return " AND $campoFecha >= DATE_SUB(NOW(), INTERVAL 7 DAY) ";
+            case 'mes': return " AND $campoFecha >= DATE_SUB(NOW(), INTERVAL 1 MONTH) ";
+            case 'anio':
+            default: return " AND $campoFecha >= DATE_SUB(NOW(), INTERVAL 1 YEAR) ";
         }
     }
-    return [
-        [
-            'rango' => '0 - 25%',
-            'total' => $rangos['0 - 25%']
-        ],
-        [
-            'rango' => '26 - 50%',
-            'total' => $rangos['26 - 50%']
-        ],
-        [
-            'rango' => '51 - 75%',
-            'total' => $rangos['51 - 75%']
-        ],
-        [
-            'rango' => '76 - 100%',
-            'total' => $rangos['76 - 100%']
-        ]
-    ];
-}
 
 }

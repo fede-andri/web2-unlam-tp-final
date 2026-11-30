@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#091411">
+    <title>Monitor en tiempo real | Administración | Preguntones</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/aplicacion.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/monitor.css" rel="stylesheet">
+</head>
+<body class="monitor-page">
+
+{{> components/headerView}}
+
+<main class="page-content" id="monitor"
+      data-url="{{monitor_datos_url}}"
+      data-codigo-url="{{monitor_codigo_url}}"
+      data-intervalo="{{intervalo_ms}}">
+
+    <div class="monitor-cabecera">
+        <div>
+            <p class="eyebrow mb-0">Panel administrativo</p>
+            <h1 class="page-title">Monitor en tiempo real</h1>
+            <p class="page-subtitle mb-0">
+                Estado de la aplicación mientras hay jugadores conectados. Un usuario cuenta como conectado
+                si tuvo actividad en los últimos {{minutos_conectado}} minutos.
+                <strong>Hacé clic en cualquier estado para ver su código.</strong>
+            </p>
+        </div>
+        <div class="monitor-acciones">
+            <span class="monitor-estado" id="monitor-estado" role="status" aria-live="polite">Conectando…</span>
+            <button type="button" class="btn btn-outline-accent btn-sm" id="monitor-pausa" aria-pressed="false">Pausar</button>
+            <a href="{{admin_url}}" class="btn btn-outline-accent btn-sm">← Volver</a>
+        </div>
+    </div>
+
+    <!-- Definiciones compartidas por los diagramas -->
+    <svg width="0" height="0" class="position-absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" class="flecha-punta"></path>
+            </marker>
+        </defs>
+    </svg>
+
+    <div class="monitor-columnas">
+
+        <!-- ============================================================ COLUMNA 1 -->
+        <div class="monitor-col-estados">
+
+            <dl class="monitor-resumen">
+                <div class="monitor-tile"><dt>Conectados</dt><dd data-dato="total_conectados">–</dd></div>
+                <div class="monitor-tile"><dt>Jugando ahora</dt><dd data-dato="usuarios.jugando">–</dd></div>
+                <div class="monitor-tile"><dt>Partidas hoy</dt><dd data-dato="partidas.hoy">–</dd></div>
+                <div class="monitor-tile"><dt>Preguntas reportadas</dt><dd data-dato="preguntas.REPORTADA">–</dd></div>
+            </dl>
+
+            <!-- Jugador -->
+            <section class="panel monitor-diagrama" aria-labelledby="diag-usuario-titulo">
+                <div class="panel-heading">
+                    <h2 id="diag-usuario-titulo">Estados del jugador</h2>
+                    <span class="live-label">En vivo</span>
+                </div>
+                <svg viewBox="0 0 760 210" class="diagrama" role="group"
+                     aria-label="Diagrama de estados del jugador">
+                    <circle cx="25" cy="90" r="8" class="inicio"></circle>
+                    <line x1="33" y1="90" x2="58" y2="90" class="transicion"></line>
+
+                    <g class="estado" data-estado="usuarios.desconectado" tabindex="0" role="button" aria-label="Estado Desconectado: ver código">
+                        <rect x="60" y="50" width="150" height="80" rx="14"></rect>
+                        <text x="135" y="78" class="estado-nombre">Desconectado</text>
+                        <text x="135" y="114" class="estado-valor">–</text>
+                    </g>
+                    <g class="estado" data-estado="usuarios.lobby" tabindex="0" role="button" aria-label="Estado En el lobby: ver código">
+                        <rect x="305" y="50" width="150" height="80" rx="14"></rect>
+                        <text x="380" y="78" class="estado-nombre">En el lobby</text>
+                        <text x="380" y="114" class="estado-valor">–</text>
+                    </g>
+                    <g class="estado" data-estado="usuarios.jugando" tabindex="0" role="button" aria-label="Estado Jugando: ver código">
+                        <rect x="550" y="50" width="150" height="80" rx="14"></rect>
+                        <text x="625" y="78" class="estado-nombre">Jugando</text>
+                        <text x="625" y="114" class="estado-valor">–</text>
+                    </g>
+
+                    <line x1="210" y1="76" x2="303" y2="76" class="transicion"></line>
+                    <text x="257" y="63" class="transicion-texto">inicia sesión</text>
+                    <line x1="305" y1="104" x2="212" y2="104" class="transicion"></line>
+                    <text x="257" y="124" class="transicion-texto">cierra sesión</text>
+
+                    <line x1="455" y1="76" x2="548" y2="76" class="transicion"></line>
+                    <text x="502" y="63" class="transicion-texto">inicia partida</text>
+                    <line x1="550" y1="104" x2="457" y2="104" class="transicion"></line>
+                    <text x="502" y="124" class="transicion-texto">termina partida</text>
+
+                    <path d="M625,130 Q380,215 137,132" class="transicion"></path>
+                    <text x="380" y="198" class="transicion-texto">inactividad (+{{minutos_conectado}} min sin pedidos)</text>
+                </svg>
+
+                <div class="monitor-jugadores">
+                    <h3 class="monitor-subtitulo">Jugadores activos</h3>
+                    <ul class="monitor-lista-jugadores" id="lista-jugadores"></ul>
+                    <p class="monitor-vacio" id="vacio-jugadores">No hay jugadores conectados.</p>
+                    <p class="monitor-nota mb-0">
+                        Además hay <strong data-dato="usuarios.staff">–</strong> editor(es) o administrador(es) conectados
+                        <span id="lista-staff"></span>.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Partida -->
+            <section class="panel monitor-diagrama" aria-labelledby="diag-partida-titulo">
+                <div class="panel-heading">
+                    <h2 id="diag-partida-titulo">Estados de la partida</h2>
+                    <span class="live-label">En vivo</span>
+                </div>
+                <svg viewBox="0 0 760 260" class="diagrama" role="group"
+                     aria-label="Diagrama de estados de la partida">
+                    <circle cx="25" cy="140" r="8" class="inicio"></circle>
+                    <line x1="33" y1="140" x2="58" y2="140" class="transicion"></line>
+                    <text x="8" y="96" class="transicion-texto izq">elige categoría</text>
+
+                    <g class="estado" data-estado="partidas.en_curso" tabindex="0" role="button" aria-label="Estado En curso: ver código">
+                        <rect x="60" y="105" width="170" height="70" rx="14"></rect>
+                        <text x="145" y="131" class="estado-nombre">En curso</text>
+                        <text x="145" y="163" class="estado-valor">–</text>
+                    </g>
+                    <path d="M115,105 C115,45 175,45 175,105" class="transicion"></path>
+                    <text x="145" y="38" class="transicion-texto">respuesta correcta (+1 punto)</text>
+
+                    <g class="estado mini" data-estado="partidas.vencidas" tabindex="0" role="button" aria-label="Partidas con el tiempo vencido: ver código">
+                        <rect x="60" y="190" width="170" height="40" rx="10"></rect>
+                        <text x="74" y="215" class="estado-nombre izq">Vencidas sin cerrar</text>
+                        <text x="218" y="216" class="estado-valor der">–</text>
+                    </g>
+
+                    <rect x="450" y="10" width="295" height="240" rx="18" class="compuesto"></rect>
+                    <text x="597" y="37" class="estado-nombre compuesto-nombre">Terminada</text>
+
+                    <g class="estado sub" data-estado="partidas.error" tabindex="0" role="button" aria-label="Terminada por respuesta incorrecta: ver código">
+                        <rect x="475" y="52" width="245" height="52" rx="12"></rect>
+                        <text x="492" y="83" class="estado-nombre izq">Respuesta incorrecta</text>
+                        <text x="704" y="86" class="estado-valor der">–</text>
+                    </g>
+                    <g class="estado sub" data-estado="partidas.tiempo" tabindex="0" role="button" aria-label="Terminada por tiempo agotado: ver código">
+                        <rect x="475" y="120" width="245" height="52" rx="12"></rect>
+                        <text x="492" y="151" class="estado-nombre izq">Tiempo agotado</text>
+                        <text x="704" y="154" class="estado-valor der">–</text>
+                    </g>
+                    <g class="estado sub" data-estado="partidas.sin_preguntas" tabindex="0" role="button" aria-label="Terminada sin preguntas: ver código">
+                        <rect x="475" y="188" width="245" height="52" rx="12"></rect>
+                        <text x="492" y="219" class="estado-nombre izq">Sin preguntas</text>
+                        <text x="704" y="222" class="estado-valor der">–</text>
+                    </g>
+
+                    <line x1="230" y1="128" x2="473" y2="78" class="transicion"></line>
+                    <text x="335" y="92" class="transicion-texto">responde mal</text>
+                    <line x1="230" y1="140" x2="473" y2="146" class="transicion"></line>
+                    <text x="351" y="131" class="transicion-texto">se acaba el tiempo</text>
+                    <line x1="230" y1="152" x2="473" y2="214" class="transicion"></line>
+                    <text x="372" y="208" class="transicion-texto">no quedan preguntas</text>
+                </svg>
+            </section>
+
+            <!-- Pregunta -->
+            <section class="panel monitor-diagrama" aria-labelledby="diag-pregunta-titulo">
+                <div class="panel-heading">
+                    <h2 id="diag-pregunta-titulo">Estados de la pregunta</h2>
+                    <span class="live-label">En vivo</span>
+                </div>
+                <svg viewBox="0 0 760 270" class="diagrama" role="group"
+                     aria-label="Diagrama de estados de la pregunta">
+                    <circle cx="115" cy="30" r="8" class="inicio"></circle>
+                    <line x1="115" y1="38" x2="115" y2="98" class="transicion"></line>
+                    <text x="127" y="72" class="transicion-texto izq">sugerida por jugador</text>
+
+                    <circle cx="375" cy="30" r="8" class="inicio"></circle>
+                    <line x1="375" y1="38" x2="375" y2="98" class="transicion"></line>
+                    <text x="363" y="72" class="transicion-texto der">creada por editor</text>
+
+                    <g class="estado" data-estado="preguntas.PENDIENTE" tabindex="0" role="button" aria-label="Estado Pendiente: ver código">
+                        <rect x="40" y="100" width="150" height="70" rx="14"></rect>
+                        <text x="115" y="127" class="estado-nombre">Pendiente</text>
+                        <text x="115" y="158" class="estado-valor">–</text>
+                    </g>
+                    <g class="estado" data-estado="preguntas.ACTIVA" tabindex="0" role="button" aria-label="Estado Activa: ver código">
+                        <rect x="300" y="100" width="150" height="70" rx="14"></rect>
+                        <text x="375" y="127" class="estado-nombre">Activa</text>
+                        <text x="375" y="158" class="estado-valor">–</text>
+                    </g>
+                    <g class="estado alerta" data-estado="preguntas.REPORTADA" tabindex="0" role="button" aria-label="Estado Reportada: ver código">
+                        <rect x="590" y="15" width="150" height="70" rx="14"></rect>
+                        <text x="665" y="42" class="estado-nombre">Reportada</text>
+                        <text x="665" y="73" class="estado-valor">–</text>
+                    </g>
+                    <g class="estado" data-estado="preguntas.BAJA" tabindex="0" role="button" aria-label="Estado De baja: ver código">
+                        <rect x="590" y="185" width="150" height="70" rx="14"></rect>
+                        <text x="665" y="212" class="estado-nombre">De baja</text>
+                        <text x="665" y="243" class="estado-valor">–</text>
+                    </g>
+
+                    <line x1="190" y1="135" x2="298" y2="135" class="transicion"></line>
+                    <text x="244" y="123" class="transicion-texto">aprobada</text>
+
+                    <line x1="450" y1="112" x2="588" y2="58" class="transicion"></line>
+                    <text x="520" y="72" class="transicion-texto der">reporte de jugador</text>
+                    <line x1="588" y1="78" x2="452" y2="128" class="transicion"></line>
+                    <text x="530" y="119" class="transicion-texto izq">corregida</text>
+
+                    <line x1="452" y1="142" x2="588" y2="192" class="transicion"></line>
+                    <text x="488" y="145" class="transicion-texto izq">dada de baja</text>
+                    <line x1="588" y1="212" x2="450" y2="162" class="transicion"></line>
+                    <text x="505" y="216" class="transicion-texto">reactivada</text>
+
+                    <line x1="665" y1="85" x2="665" y2="183" class="transicion"></line>
+                    <text x="677" y="138" class="transicion-texto izq">dada de baja</text>
+                </svg>
+            </section>
+
+            <section class="panel" aria-labelledby="actividad-titulo">
+                <div class="panel-heading">
+                    <h2 id="actividad-titulo">Actividad reciente</h2>
+                </div>
+                <ol class="monitor-actividad" id="lista-actividad"></ol>
+                <p class="monitor-vacio" id="vacio-actividad">Todavía no hay actividad.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="en-curso-titulo">
+                <div class="panel-heading">
+                    <h2 id="en-curso-titulo">Partidas en curso</h2>
+                    <span class="live-label"><span data-dato="total_en_curso">0</span> abiertas</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table ranking-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">N.º</th>
+                            <th scope="col">Jugador</th>
+                            <th scope="col">Categoría</th>
+                            <th scope="col" class="text-end">Puntaje</th>
+                            <th scope="col" class="text-end">Duración</th>
+                            <th scope="col" class="text-end">Pregunta</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tabla-en-curso"></tbody>
+                    </table>
+                </div>
+                <p class="monitor-vacio" id="vacio-en-curso">No hay partidas en curso.</p>
+            </section>
+        </div>
+
+        <!-- ============================================================ COLUMNA 2 -->
+        <aside class="monitor-col-codigo" aria-labelledby="codigo-titulo">
+            <section class="panel monitor-codigo">
+                <div class="panel-heading">
+                    <h2 id="codigo-titulo">Código del estado</h2>
+                    <span class="monitor-codigo-valor" id="codigo-valor" hidden></span>
+                </div>
+
+                <nav class="monitor-indice" aria-label="Elegir un estado">
+                    {{#indice_codigo}}
+                        <button type="button" class="monitor-indice-btn" data-codigo="{{clave}}">
+                            <span>{{diagrama}}</span>{{titulo}}
+                        </button>
+                    {{/indice_codigo}}
+                </nav>
+
+                <div id="codigo-contenido" aria-live="polite">
+                    <div class="monitor-codigo-vacio">
+                        <p class="mb-1"><strong>Elegí un estado</strong> en los diagramas (o en la lista de arriba).</p>
+                        <p class="mb-0">Vas a ver qué hace, qué revisar si falla y el código real de las funciones que lo manejan,
+                            con el archivo y las líneas exactas.</p>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    {{> components/footerView}}
+</main>
+
+<script src="{{base_path_url}}/public/js/admin-monitor.js"></script>
+</body>
+</html>

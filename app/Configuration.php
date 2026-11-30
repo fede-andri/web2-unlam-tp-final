@@ -20,12 +20,16 @@ use app\model\EventoModel;
 use app\model\LobbyModel;
 use app\model\LoginModel;
 use app\model\LugaresModel;
+use app\model\MonitorModel;
 use app\model\PartidaModel;
 use app\model\PreguntaModel;
 use app\model\RankingModel;
 use app\model\ReservaModel;
 use app\model\UsuarioModel;
 use app\service\MailService;
+use app\service\MonitorCodigoService;
+use app\controller\EditorController;
+use app\model\EditorModel;
 use MustacheRender;
 use MyDatabase;
 use Redirect;
@@ -112,8 +116,15 @@ class Configuration
             $this->getRender(),
             $this->getUsuarioModel(),
             $this->getAppConfig(),
-            $this->getAdminModel()
+            $this->getAdminModel(),
+            $this->getMonitorModel(),
+            new MonitorCodigoService()
         );
+    }
+
+    private function getMonitorModel()
+    {
+        return new MonitorModel($this->getDatabase());
     }
 
     // Los privados
@@ -171,6 +182,7 @@ class Configuration
             "metricas_url" => $this->config["app"]["metricas_url"],
             "estadisticas_url" => $this->config["app"]["estadisticas_url"],
             "gestion_url" => $this->config["app"]["gestion_url"],
+            "actualizar_rol_usuario_url" => $this->config["app"]["actualizar_rol_usuario_url"],
         ];
     }
 
@@ -229,11 +241,50 @@ class Configuration
 
     private function getRender()
     {
-        return new MustacheRender();
+        $appConfig = $this->getAppConfig();
+
+        return new MustacheRender([
+            'base_url'      => $appConfig['base_path_url'],
+            'base_path_url' => $appConfig['base_path_url'],
+        ]);
+    }
+
+    // Marca la última actividad del usuario logueado (la usa el monitor del admin).
+    // Se escribe como mucho cada 15 segundos por sesión para no cargar la base.
+    public function registrarActividad()
+    {
+        if (!isset($_SESSION['usuario_id'])) {
+            return;
+        }
+
+        $ahora = time();
+        if (($ahora - ($_SESSION['actividad_registrada'] ?? 0)) < 15) {
+            return;
+        }
+
+        try {
+            $this->getUsuarioModel()->registrarActividad((int) $_SESSION['usuario_id']);
+            $_SESSION['actividad_registrada'] = $ahora;
+        } catch (\PDOException $e) {
+            // Si falta correr migracion-monitor.sql, la app sigue funcionando igual
+        }
     }
 
     public function getRouter()
     {
-        return new Router($this, "lobby", "show");
+        return new Router($this, "lobby", "show", $this->getAppConfig());
+    }
+
+    public function getEditorController(){
+        return new EditorController(
+            $this->getRender(),
+            $this->getEditorModel(),
+            $this->getUsuarioModel(),
+            $this->getAppConfig()
+        );
+    }
+
+    private function getEditorModel(){
+        return new EditorModel($this->getDatabase());
     }
 }

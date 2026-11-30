@@ -24,10 +24,13 @@ class LoginController
     public function show()
     {
         if (isset($_SESSION['usuario_id'])) {
-            header('Location:' . $this->appConfig['base_path_url'] .$this->appConfig['lobby_url']);
+            $destino = (($_SESSION['rol'] ?? '') === 'ADMIN')
+                ? $this->appConfig['admin_show_url']
+                : $this->appConfig['lobby_url'];
+
+            header('Location:' . $this->appConfig['base_path_url'] . $destino);
             exit();
         }
-
         $registroExitoso = false;
         if (isset($_GET['registro']) && $_GET['registro'] === 'ok') {
             $registroExitoso = true;
@@ -35,6 +38,7 @@ class LoginController
 
         $this->render->renderiza('login', [
             'login_error' => isset($_GET['login_error']),
+            'ocultar_audio' => true,
             'registro_exitoso' => $registroExitoso,
             'registro_url' => $this->appConfig["base_path_url"] .$this->appConfig["registro_url"],
             'login_url' => $this->appConfig["base_path_url"] . $this->appConfig["login_url"],
@@ -76,6 +80,10 @@ class LoginController
 
     public function logout()
     {
+        if (isset($_SESSION['usuario_id'])) {
+            $this->usuarioModel->marcarDesconectado((int) $_SESSION['usuario_id']);
+        }
+
         $_SESSION = [];
         session_destroy();
         header('Location:' . $this->appConfig['base_path_url'] .$this->appConfig['login_show_url']);
@@ -89,6 +97,7 @@ class LoginController
                 $this->appConfig["base_path_url"]
                 . $this->appConfig["enviar_recuperacion_url"],
             "login_show_url"=>$this->appConfig["base_path_url"].$this->appConfig["login_show_url"],
+            'ocultar_audio' => true,
         ];
 
         $this->render->renderiza(
@@ -121,7 +130,7 @@ class LoginController
                 'olvidePassword',
                 [
                     'error' => 'No existe una cuenta asociada a ese correo electrónico.',
-
+                    'ocultar_audio' => true,
                     'login_show_url' =>
                         $this->appConfig['base_path_url']
                         . $this->appConfig['login_show_url'],
@@ -144,6 +153,7 @@ class LoginController
 
         $linkRecuperacion =
             $this->appConfig['base_url']
+            .$this->appConfig['base_path_url']
             . $this->appConfig['restablecer_password_url']
             . '?token='
             . $token;
@@ -162,7 +172,7 @@ class LoginController
                 [
                     'error' =>
                         'No se pudo enviar el correo de recuperación. Intentá nuevamente.',
-
+                    'ocultar_audio' => true,
                     'login_show_url' =>
                         $this->appConfig['base_path_url']
                         . $this->appConfig['login_show_url'],
@@ -181,7 +191,7 @@ class LoginController
             [
                 'success' =>
                     'Te enviamos un correo con instrucciones para recuperar tu contraseña.',
-
+                'ocultar_audio' => true,
                 'login_show_url' =>
                     $this->appConfig['base_path_url']
                     . $this->appConfig['login_show_url'],
@@ -220,7 +230,7 @@ class LoginController
                 [
                     'error' =>
                         'El enlace de recuperación no es válido o ya fue utilizado.',
-
+                    'ocultar_audio' => true,
                     'login_show_url' =>
                         $this->appConfig['base_path_url']
                         . $this->appConfig['login_show_url']
@@ -233,9 +243,11 @@ class LoginController
         $this->render->renderiza(
             'restablecerPassword',
             [
+                'ocultar_audio' => true,
                 'token' => $token,
                 'login_show_url' => $this->appConfig['base_path_url'] . $this->appConfig['login_show_url'],
-                'guardar_password_url' => $this->appConfig['base_path_url'] . $this->appConfig['guardar_password_url']
+                'guardar_password_url' => $this->appConfig['base_path_url'] . $this->appConfig['guardar_password_url'],
+
             ]
         );
     }
@@ -271,7 +283,7 @@ class LoginController
                 [
                     'error' =>
                         'El enlace de recuperación no es válido o ha expirado.',
-
+                    'ocultar_audio' => true,
                     'login_show_url' =>
                         $this->appConfig['base_path_url']
                         . $this->appConfig['login_show_url']
@@ -286,7 +298,7 @@ class LoginController
                 'restablecerPassword',
                 [
                     'token' => $token,
-
+                    'ocultar_audio' => true,
                     'error' =>
                         'Las contraseñas ingresadas no coinciden.',
 
@@ -299,6 +311,7 @@ class LoginController
                         . $this->appConfig['login_show_url']
                 ]
             );
+            return;
         }
         $passwordHash = password_hash(
             $password,

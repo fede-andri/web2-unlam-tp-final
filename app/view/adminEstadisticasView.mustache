@@ -6,130 +6,251 @@
     <meta name="theme-color" content="#091411">
     <title>Estadísticas | Preguntones</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/web2-unlam-tp-final/estilos/aplicacion.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <link href="{{base_path_url}}/estilos/aplicacion.css" rel="stylesheet">
 </head>
 
 <body>
 {{> components/headerView}}
 
 <main class="container py-5">
-    <section class="mb-5">
-        <p class="eyebrow mb-2">
-            PANEL ADMINISTRATIVO
-        </p>
-        <h1 class="display-5 fw-bold text-white">
-            Estadísticas
-        </h1>
-        <p class="text-secondary">
-            Distribución y comportamiento de los jugadores de Preguntones.
-        </p>
-    </section>
+    <div class="reporte-estadisticas">
+        <section class="mb-5">
+            <p class="eyebrow mb-2">
+                PANEL ADMINISTRATIVO
+            </p>
 
-    <div class="row g-4">
+            <h1 class="display-5 fw-bold text-white">
+                Estadísticas
+            </h1>
 
-        <!-- Usuarios por País -->
+            <p class="text-secondary">
+                Distribución y comportamiento de los jugadores de Preguntones.
+            </p>
 
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h4 class="card-title mb-4">
-                        Usuarios por País
-                    </h4>
-                    {{#paises}}
-                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                            <span>
-                                {{pais}}
-                            </span>
-                            <span class="badge bg-success">
-                                {{total}}
-                            </span>
-                        </div>
-                    {{/paises}}
+            <p class="text-secondary">
+                Período seleccionado:
+                <strong>
+                    {{#es_dia}}Hoy{{/es_dia}}
+                    {{#es_semana}}Última semana{{/es_semana}}
+                    {{#es_mes}}Último mes{{/es_mes}}
+                    {{#es_anio}}Último año{{/es_anio}}
+                </strong>
+            </p>
+        </section>
 
-                    {{^paises}}
-                        <div class="text-muted">
-                            No hay información disponible.
-                        </div>
-                    {{/paises}}
+        <form method="GET" class="mb-4 no-print">
+            <input type="hidden" name="controller" value="admin">
+            <input type="hidden" name="method" value="estadisticas">
+
+            <div class="row align-items-end">
+                <div class="col-md-3">
+                    <label for="periodo" class="form-label">
+                        Período
+                    </label>
+
+                    <select id="periodo" name="periodo" class="form-select">
+                        <option value="dia" {{#es_dia}}selected{{/es_dia}}>
+                            Hoy
+                        </option>
+
+                        <option value="semana" {{#es_semana}}selected{{/es_semana}}>
+                            Última semana
+                        </option>
+
+                        <option value="mes" {{#es_mes}}selected{{/es_mes}}>
+                            Último mes
+                        </option>
+
+                        <option value="anio" {{#es_anio}}selected{{/es_anio}}>
+                            Último año
+                        </option>
+                    </select>
                 </div>
 
+                <div class="col-md-auto">
+                    <button type="submit" class="btn btn-accent">
+                        Aplicar filtro
+                    </button>
+                </div>
             </div>
+        </form>
 
+        <div class="mb-4 no-print">
+            <button type="button" class="btn btn-outline-accent" onclick="window.print()">Imprimir Reporte</button>
         </div>
 
+        <div class="row g-4">
+            <!-- Usuarios por País -->
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">
+                            Usuarios por País
+                        </h4>
 
-        <div class="col-md-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h4 class="card-title mb-4">
-                        Usuarios por Sexo
-                    </h4>
-                    {{#sexos}}
-                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                            <span>
-                                {{sexo}}
-                            </span>
-                            <span class="badge bg-success">
-                                {{total}}
-                            </span>
+                        {{#paises}}
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <span>{{pais}}</span>
+                                <span class="badge bg-success">
+                                    {{total}}
+                                </span>
+                            </div>
+                        {{/paises}}
+
+                        {{^paises}}
+                            <div class="text-muted">
+                                No hay información disponible.
+                            </div>
+                        {{/paises}}
+
+                        <div style="height:300px;">
+                            {{#hay_datos_pais}}
+                                <canvas id="graficoPais"></canvas>
+                            {{/hay_datos_pais}}
+
+                            {{^hay_datos_pais}}
+                                <div class="alert alert-secondary">
+                                    No hay datos suficientes para generar el gráfico.
+                                </div>
+                            {{/hay_datos_pais}}
                         </div>
-                    {{/sexos}}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Usuarios por Sexo -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">
+                            Usuarios por Sexo
+                        </h4>
+
+                        {{#sexos}}
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <span>{{sexo}}</span>
+                                <span class="badge bg-success">
+                                    {{total}}
+                                </span>
+                            </div>
+                        {{/sexos}}
+
+                        <hr>
+
+                        <div style="height:300px;">
+                            {{#hay_datos_sexo}}
+                                <canvas id="graficoSexo"></canvas>
+                            {{/hay_datos_sexo}}
+
+                            {{^hay_datos_sexo}}
+                                <div class="alert alert-secondary">
+                                    No hay datos suficientes para generar el gráfico.
+                                </div>
+                            {{/hay_datos_sexo}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Usuarios por Edad -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">
+                            Usuarios por Edad
+                        </h4>
+
+                        {{#edades}}
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <span>{{rango}}</span>
+                                <span class="badge bg-success">
+                                    {{total}}
+                                </span>
+                            </div>
+                        {{/edades}}
+
+                        <hr>
+
+                        <div style="height:300px;">
+                            {{#hay_datos_edad}}
+                                <canvas id="graficoEdad"></canvas>
+                            {{/hay_datos_edad}}
+
+                            {{^hay_datos_edad}}
+                                <div class="alert alert-secondary">
+                                    No hay datos suficientes para generar el gráfico.
+                                </div>
+                            {{/hay_datos_edad}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aciertos -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">
+                            Porcentaje de Aciertos
+                        </h4>
+
+                        {{#aciertos}}
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <span>{{rango}}</span>
+                                <span class="badge bg-success">
+                                    {{total}}
+                                </span>
+                            </div>
+                        {{/aciertos}}
+
+                        <div style="height:300px;">
+                            {{#hay_datos_aciertos}}
+                                <canvas id="graficoAciertos"></canvas>
+                            {{/hay_datos_aciertos}}
+
+                            {{^hay_datos_aciertos}}
+                                <div class="alert alert-secondary">
+                                    No hay datos suficientes para generar el gráfico.
+                                </div>
+                            {{/hay_datos_aciertos}}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h4 class="card-title mb-4">
-                        Usuarios por Edad
-                    </h4>
-                    {{#edades}}
-                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                            <span>
-                                {{rango}}
-                            </span>
-                            <span class="badge bg-success">
-                                {{total}}
-                            </span>
-                        </div>
-                    {{/edades}}
-                </div>
-            </div>
+        <div class="mt-5 no-print">
+            <a href="{{admin_url}}" class="btn btn-outline-accent">
+                Volver al Panel
+            </a>
         </div>
-
-        <div class="col-md-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h4 class="card-title mb-4">
-                        Porcentaje de Aciertos
-                    </h4>
-
-                    {{#aciertos}}
-                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                            <span>
-                                {{rango}}
-                            </span>
-                            <span class="badge bg-success">
-                                {{total}}
-                            </span>
-                        </div>
-                    {{/aciertos}}
-                </div>
-            </div>
-        </div>
-
     </div>
-
-    <div class="mt-5">
-        <a href="{{admin_url}}" class="btn btn-outline-accent">
-            Volver al Panel
-        </a>
-    </div>
-
 </main>
-
 {{> components/footerView}}
 
+<script>
+    window.dashboardData = {
+        aciertos: {
+            labels: {{{aciertos_labels_json}}},
+            datos: {{{aciertos_datos_json}}}
+        },
+        pais: {
+            labels: {{{paises_labels_json}}},
+            datos: {{{paises_datos_json}}}
+        },
+        sexo: {
+            labels: {{{sexos_labels_json}}},
+            datos: {{{sexos_datos_json}}}
+        },
+        edad: {
+            labels: {{{edades_labels_json}}},
+            datos: {{{edades_datos_json}}}
+        }
+    };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{base_url}}/public/js/admin-estadisticas.js"></script>
 </body>
 </html>

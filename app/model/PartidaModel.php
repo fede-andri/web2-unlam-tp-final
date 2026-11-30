@@ -255,13 +255,13 @@ class PartidaModel
 
         // etiqueta de dificultad según el historial
         $respondidas = (int) $pregunta['total_respondidas'];
-        if ($respondidas < 5) {
+        if ($respondidas < self::MIN_RESPUESTAS) {
             $dificultad = 'Media';
         } else {
             $ratio = (float) $pregunta['total_acertadas'] / $respondidas;
-            if ($ratio > 0.70) {
+            if ($ratio > self::FACIL / 100) {
                 $dificultad = 'Fácil';
-            } elseif ($ratio < 0.30) {
+            } elseif ($ratio < self::DIFICIL / 100) {
                 $dificultad = 'Difícil';
             } else {
                 $dificultad = 'Media';
@@ -326,7 +326,7 @@ class PartidaModel
     public function terminarPartida(int $partidaId)
     {
         $this->database->execute(
-            "UPDATE partidas SET estado = 'TERMINADA', pregunta_actual_id = NULL WHERE id = ?",
+            "UPDATE partidas SET estado = 'TERMINADA', pregunta_actual_id = NULL, fecha_fin = NOW() WHERE id = ?",
             [$partidaId]
         );
     }
@@ -351,27 +351,71 @@ class PartidaModel
         );
     }
 
-    public function reportarPregunta(int $preguntaId, int $usuarioId, string $motivo)
+    public function yaReportoPregunta(int $preguntaId, int $usuarioId): bool
     {
+        return $this->database->queryOne(
+            "SELECT 1 FROM reportes WHERE pregunta_id = ? AND usuario_id = ?",
+            [$preguntaId, $usuarioId]
+        ) !== null;
+    }
+
+    // Guarda el reporte y manda la pregunta a revisión.
+    // Devuelve false si el usuario ya la había reportado.
+    public function reportarPregunta(int $preguntaId, int $usuarioId, string $motivo): bool
+    {
+        if ($this->yaReportoPregunta($preguntaId, $usuarioId)) {
+            return false;
+        }
+
+        try {
+            $this->database->execute(
+                "INSERT INTO reportes (pregunta_id, usuario_id, motivo) VALUES (?, ?, ?)",
+                [$preguntaId, $usuarioId, $motivo]
+            );
+        } catch (\PDOException $e) {
+            // 23000: la clave única (pregunta_id, usuario_id) frenó un reporte duplicado
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
+
         $this->database->execute(
             "UPDATE preguntas SET estado = 'REPORTADA' WHERE id = ?",
             [$preguntaId]
         );
 
-        $this->database->execute(
-            "INSERT INTO reportes (pregunta_id, usuario_id, motivo) VALUES (?, ?, ?)",
-            [$preguntaId, $usuarioId, $motivo]
-        );
+        return true;
     }
 
-    public function reemplazarPreguntaReportada(int $partidaId, int $preguntaId): bool
+    // Preguntas que salieron en una partida, en orden, con cómo le fue al jugador
+    // y si ya las reportó (para la pantalla de resultado).
+    public function getPreguntasDePartida(int $partidaId, int $usuarioId): array
     {
-        $this->database->execute(
-            "DELETE FROM partida_pregunta WHERE partida_id = ? AND pregunta_id = ? AND respuesta_elegida_id IS NULL",
-            [$partidaId, $preguntaId]
-        );
+        return $this->database->queryAll(
+            "SELECT pp.pregunta_id, p.enunciado, pp.acerto,
+                    pp.respuesta_elegida_id IS NULL AS sin_responder,
+                    EXISTS (SELECT 1 FROM reportes r
+                             WHERE r.pregunta_id = pp.pregunta_id AND r.usuario_id = ?) AS ya_reportada
+             FROM partida_pregunta pp
+             JOIN preguntas p ON p.id = pp.pregunta_id
+             WHERE pp.partida_id = ?
+             ORDER BY pp.id",
+            [$usuarioId, $partidaId]
+        ) ?: [];
+    }
 
-        return $this->asignarSiguientePregunta($partidaId);
+    // Solo se puede reportar una pregunta que salió en una partida YA TERMINADA del propio jugador:
+    // así reportar no sirve para saltearse una pregunta en juego.
+    public function preguntaDePartidaTerminada(int $partidaId, int $usuarioId, int $preguntaId): bool
+    {
+        return $this->database->queryOne(
+            "SELECT 1
+             FROM partidas pa
+             JOIN partida_pregunta pp ON pp.partida_id = pa.id
+             WHERE pa.id = ? AND pa.usuario_id = ? AND pa.estado = 'TERMINADA' AND pp.pregunta_id = ?",
+            [$partidaId, $usuarioId, $preguntaId]
+        ) !== null;
     }
 
     public function getCategorias()
@@ -418,4 +462,18 @@ class PartidaModel
             }
             return 'MEDIA';
         }
+
+    // Los usuarios con rol EDITOR no juegan: solo gestionan el contenido del juego.
+    // El rol se lee de la base en cada pedido, así un cambio de rol vale de inmediato.
+    const ROLES_QUE_NO_JUEGAN = ['EDITOR', 'ADMIN'];
+
+    public function puedeJugar(int $usuarioId): bool
+    {
+        $fila = $this->database->queryOne(
+            "SELECT rol FROM usuarios WHERE id = ?",
+            [$usuarioId]
+        );
+        $rol = strtoupper((string) ($fila['rol'] ?? ''));
+        return !in_array($rol, self::ROLES_QUE_NO_JUEGAN, true);
+    }
 }

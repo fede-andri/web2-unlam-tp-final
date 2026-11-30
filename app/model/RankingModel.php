@@ -35,7 +35,7 @@ class RankingModel{
         COUNT(p.id) AS partidas_jugadas
         FROM usuarios u
         LEFT JOIN partidas p ON p.usuario_id = u.id $filtro
-        WHERE u.validado = 1
+        WHERE u.validado = 1 AND u.rol <> 'EDITOR'
         GROUP BY u.id, u.usuario
         $conPartidas
         ORDER BY puntaje_total DESC, u.usuario ASC
@@ -60,7 +60,7 @@ class RankingModel{
                        ) AS posicion
                 FROM usuarios u
                 LEFT JOIN partidas p ON p.usuario_id = u.id $filtro
-                WHERE u.validado = 1
+                WHERE u.validado = 1 AND u.rol <> 'EDITOR'
                 GROUP BY u.id, u.usuario
                 $conPartidas
             ) AS ranking
@@ -84,7 +84,7 @@ class RankingModel{
                        ) AS posicion
                 FROM usuarios u
                 LEFT JOIN partidas p ON p.usuario_id = u.id $filtro
-                WHERE u.validado = 1
+                WHERE u.validado = 1 AND u.rol <> 'EDITOR'
                 GROUP BY u.id, u.usuario
                 $having";
 
@@ -94,12 +94,12 @@ class RankingModel{
         }
         return $mapa;
     }
-    private function normalizar(string $periodo): string
+    private function normalizar(string $periodo)
     {
         return self::esPeriodoValido($periodo) ? $periodo : self::PERIODO_POR_DEFECTO;
     }
 
-    private function filtroDePeriodo(string $periodo): string
+    private function filtroDePeriodo(string $periodo)
     {
         switch ($periodo) {
             case 'hoy':    return "AND p.fecha >= CURDATE()";
@@ -110,8 +110,19 @@ class RankingModel{
         }
     }
 
-    private function soloConPartidas(string $periodo): string
+    private function soloConPartidas(string $periodo)
     {
         return $periodo === 'total' ? "" : "HAVING COUNT(p.id) > 0";
+    }
+
+    // Los usuarios con rol EDITOR no juegan: solo gestionan el contenido del juego.
+    // El rol se lee de la base en cada pedido, así un cambio de rol vale de inmediato.
+    public function esEditor(int $usuarioId): bool
+    {
+        $fila = $this->database->queryOne(
+            "SELECT rol FROM usuarios WHERE id = ?",
+            [$usuarioId]
+        );
+        return strtoupper((string) ($fila['rol'] ?? '')) === 'EDITOR';
     }
 }

@@ -38,7 +38,7 @@ class UsuarioModel
                        COUNT(p.id) AS partidas_jugadas
                 FROM usuarios u
                 LEFT JOIN partidas p ON p.usuario_id = u.id
-                WHERE u.usuario = ? AND u.validado = 1
+                WHERE u.usuario = ? AND u.validado = 1 AND u.rol <> 'EDITOR'
                 GROUP BY u.id, u.nombre, u.usuario, u.pais, u.ciudad, u.foto, u.latitud, u.longitud";
         return $this->database->queryOne($sql, [$usuario]);
     }
@@ -237,6 +237,25 @@ class UsuarioModel
 
         return $this->database->execute(
             $sql,
+            [$usuarioId]
+        );
+    }
+
+    // ---------------------------------------------------------------- ACTIVIDAD (monitor del admin)
+
+    public function registrarActividad(int $usuarioId)
+    {
+        $this->database->execute(
+            "UPDATE usuarios SET ultima_actividad = NOW() WHERE id = ?",
+            [$usuarioId]
+        );
+    }
+
+    // Al cerrar sesión el usuario deja de figurar como conectado en el acto
+    public function marcarDesconectado(int $usuarioId)
+    {
+        $this->database->execute(
+            "UPDATE usuarios SET ultima_actividad = NULL WHERE id = ?",
             [$usuarioId]
         );
     }

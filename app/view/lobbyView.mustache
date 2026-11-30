@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#091411">
     <title>Lobby | Preguntones</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link href="/web2-unlam-tp-final/estilos/aplicacion.css" rel="stylesheet">
-    <link href="/web2-unlam-tp-final/estilos/lobby.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/aplicacion.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/lobby.css" rel="stylesheet">
 </head>
 <body class="lobby-page">
 
@@ -89,6 +90,7 @@
             <section class="panel" aria-labelledby="ranking-heading">
                 <div class="panel-heading">
                     <h2 id="ranking-heading">Ranking</h2>
+                    <span class="live-label">{{ranking_etiqueta}}</span>
                     <a href="{{ranking_show_url}}" class="panel-link">Ver completo <span aria-hidden="true">→</span></a>
                 </div>
 
@@ -123,6 +125,7 @@
                 <span class="live-label">Últimas 5</span>
             </div>
 
+                {{#ultimas_partidas}}
                 <div class="table-responsive">
                     <table class="table ranking-table align-middle">
                         <thead>
@@ -134,21 +137,26 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {{#ultimas_partidas}}
-                                <tr>
-                                    <td>
-                                        {{#victoria}}<span class="result-badge result-win">Victoria</span>{{/victoria}}
-                                        {{^victoria}}<span class="result-badge result-loss">Derrota</span>{{/victoria}}
-                                        <span class="match-date">{{fecha}}</span>
-                                    </td>
-                                    <td>{{categoria}}</td>
-                                    <td class="text-end">{{aciertos}}/{{total}}</td>
-                                    <td class="text-end player-score">+{{puntaje}}</td>
-                                </tr>
-                            {{/ultimas_partidas}}
+                            <tr>
+                                <td>
+                                    <span class="result-badge {{resultado_clase}}">{{resultado}}</span>
+                                    <span class="match-date">{{fecha}}</span>
+                                </td>
+                                <td>{{categoria}}</td>
+                                <td class="text-end">
+                                    {{#sin_detalle}}—{{/sin_detalle}}
+                                    {{^sin_detalle}}{{aciertos}}/{{total}}{{/sin_detalle}}
+                                </td>
+                                <td class="text-end player-score">+{{puntaje}}</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
+                {{/ultimas_partidas}}
+
+                {{^ultimas_partidas}}
+                    <p class="p-3 mb-0">Todavía no jugaste ninguna partida.</p>
+                {{/ultimas_partidas}}
             </section>
 
             <section class="panel" aria-labelledby="crear-heading">
