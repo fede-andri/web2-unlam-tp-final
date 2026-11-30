@@ -11,15 +11,15 @@
 </head>
 <body class="editor-page">
 
-{{> components/headerView}}
+    {{> components/headerView}}
 
-<main class="page-content">
+    <main class="page-content">
 
-    <div>
-        <p class="eyebrow mb-0">Panel de editor</p>
-        <h1 class="page-title">{{titulo}}</h1>
-        <p class="page-subtitle mb-0">Completá el enunciado, cargá las 4 respuestas y marcá cuál es la correcta.</p>
-    </div>
+        <div>
+            <p class="eyebrow mb-0">Panel de editor</p>
+            <h1 class="page-title">{{titulo}}</h1>
+            <p class="page-subtitle mb-0">Completá el enunciado, cargá las 4 respuestas y marcá cuál es la correcta.</p>
+        </div>
 
     <div class="editor-layout {{#hay_reportes}}con-lateral{{/hay_reportes}}{{#sin_reportes_registrados}}con-lateral{{/sin_reportes_registrados}}">
 
@@ -121,5 +121,37 @@
 
     {{> components/footerView}}
 </main>
+        {{#hay_reportes}}
+            <section class="panel" aria-labelledby="reportes-pregunta-titulo">
+                <div class="panel-heading">
+                    <h2 id="reportes-pregunta-titulo">Reportes de los jugadores</h2>
+                    <span class="live-label">{{cantidad_reportes}} reporte(s)</span>
+                </div>
+                <p class="form-text mt-0">Revisá los motivos, corregí la pregunta y pasala a «Activa» para que vuelva al juego, o dala de baja.</p>
+                <div class="table-responsive">
+                    <table class="table ranking-table editor-tabla align-middle">
+                        <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Usuario</th>
+                            <th scope="col">Motivo</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {{#reportes}}
+                            <tr>
+                                <td data-label="Fecha">{{fecha}}</td>
+                                <td data-label="Usuario">{{usuario}}</td>
+                                <td data-label="Motivo">{{motivo}}</td>
+                            </tr>
+                        {{/reportes}}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {{/hay_reportes}}
+
+        {{> components/footerView}}
+    </main>
 </body>
 </html>

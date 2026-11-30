@@ -326,7 +326,7 @@ class PartidaModel
     public function terminarPartida(int $partidaId)
     {
         $this->database->execute(
-            "UPDATE partidas SET estado = 'TERMINADA', pregunta_actual_id = NULL WHERE id = ?",
+            "UPDATE partidas SET estado = 'TERMINADA', pregunta_actual_id = NULL, fecha_fin = NOW() WHERE id = ?",
             [$partidaId]
         );
     }
@@ -351,17 +351,41 @@ class PartidaModel
         );
     }
 
-    public function reportarPregunta(int $preguntaId, int $usuarioId, string $motivo)
+    public function yaReportoPregunta(int $preguntaId, int $usuarioId): bool
     {
+        return $this->database->queryOne(
+            "SELECT 1 FROM reportes WHERE pregunta_id = ? AND usuario_id = ?",
+            [$preguntaId, $usuarioId]
+        ) !== null;
+    }
+
+    // Guarda el reporte y manda la pregunta a revisión.
+    // Devuelve false si el usuario ya la había reportado.
+    public function reportarPregunta(int $preguntaId, int $usuarioId, string $motivo): bool
+    {
+        if ($this->yaReportoPregunta($preguntaId, $usuarioId)) {
+            return false;
+        }
+
+        try {
+            $this->database->execute(
+                "INSERT INTO reportes (pregunta_id, usuario_id, motivo) VALUES (?, ?, ?)",
+                [$preguntaId, $usuarioId, $motivo]
+            );
+        } catch (\PDOException $e) {
+            // 23000: la clave única (pregunta_id, usuario_id) frenó un reporte duplicado
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
+
         $this->database->execute(
             "UPDATE preguntas SET estado = 'REPORTADA' WHERE id = ?",
             [$preguntaId]
         );
 
-        $this->database->execute(
-            "INSERT INTO reportes (pregunta_id, usuario_id, motivo) VALUES (?, ?, ?)",
-            [$preguntaId, $usuarioId, $motivo]
-        );
+        return true;
     }
 
     public function reemplazarPreguntaReportada(int $partidaId, int $preguntaId): bool

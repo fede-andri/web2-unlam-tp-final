@@ -241,6 +241,25 @@ class UsuarioModel
         );
     }
 
+    // ---------------------------------------------------------------- ACTIVIDAD (monitor del admin)
+
+    public function registrarActividad(int $usuarioId)
+    {
+        $this->database->execute(
+            "UPDATE usuarios SET ultima_actividad = NOW() WHERE id = ?",
+            [$usuarioId]
+        );
+    }
+
+    // Al cerrar sesión el usuario deja de figurar como conectado en el acto
+    public function marcarDesconectado(int $usuarioId)
+    {
+        $this->database->execute(
+            "UPDATE usuarios SET ultima_actividad = NULL WHERE id = ?",
+            [$usuarioId]
+        );
+    }
+
 }
 
 

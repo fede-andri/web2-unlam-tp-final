@@ -50,13 +50,6 @@
             <span class="game-qnum">Pregunta {{numero_pregunta}}</span>
         </div>
 
-        {{#reportada}}
-            <div class="alert alert-success d-flex align-items-center gap-2 mb-3" role="status">
-                <span class="fw-bold">✓</span>
-                <span>La pregunta anterior fue reportada como inválida y enviada a revisión. ¡Te asignamos una nueva pregunta!</span>
-            </div>
-        {{/reportada}}
-
         <section class="game-card" aria-labelledby="pregunta-texto">
 
             <div class="game-cat-band">
@@ -108,8 +101,11 @@
                     <h5 class="modal-title fs-5" id="modalReportarLabel">Reportar pregunta como inválida</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
-                <form method="POST" action="{{reportar_url}}">
+                <form method="POST" action="{{reportar_url}}" id="form-reportar">
                     <div class="modal-body py-4">
+                        <div id="reporte-mensaje" class="alert d-none mb-3" role="status" aria-live="polite"></div>
+
+                        <div id="reporte-campos">
                         <p class="text-muted small mb-3">Si considerás que esta pregunta está mal formulada, tiene respuestas incorrectas o contiene errores, reportala. Será retirada de las partidas y enviada a un editor para su revisión.</p>
 
                         <div class="mb-3">
@@ -122,10 +118,12 @@
                                 <option value="Contenido inapropiado">Contenido inapropiado</option>
                             </select>
                         </div>
+                        </div>
                     </div>
                     <div class="modal-footer" style="border-top: 1px solid var(--border);">
-                        <button type="button" class="btn btn-outline-accent" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-danger">Confirmar reporte</button>
+                        <button type="button" class="btn btn-outline-accent" data-bs-dismiss="modal" id="reporte-cancelar">Cancelar</button>
+                        <button type="submit" class="btn btn-danger" id="reporte-enviar">Confirmar reporte</button>
+                        <a href="#" class="btn btn-accent d-none" id="reporte-continuar">Continuar</a>
                     </div>
                 </form>
             </div>
@@ -177,6 +175,90 @@
 
         intervalo = setInterval(actualizar, 250);
         actualizar();
+
+        // ---------------------------------------------------- Reporte por AJAX
+        var formReportar = document.getElementById('form-reportar');
+        var modalReportar = document.getElementById('modalReportar');
+        var mensaje = document.getElementById('reporte-mensaje');
+        var campos = document.getElementById('reporte-campos');
+        var botonEnviar = document.getElementById('reporte-enviar');
+        var botonCancelar = document.getElementById('reporte-cancelar');
+        var botonContinuar = document.getElementById('reporte-continuar');
+        var siguienteUrl = null;
+
+        function mostrarMensaje(tipo, textoMensaje) {
+            mensaje.className = 'alert alert-' + tipo + ' mb-3';
+            mensaje.textContent = textoMensaje;
+        }
+
+        formReportar.addEventListener('submit', function (evento) {
+            evento.preventDefault();
+
+            botonEnviar.disabled = true;
+            botonEnviar.textContent = 'Enviando…';
+
+            fetch(formReportar.action, {
+                method: 'POST',
+                body: new FormData(formReportar),
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            })
+                .then(function (respuesta) {
+                    return respuesta.json();
+                })
+                .then(function (datos) {
+                    if (datos.ok) {
+                        // Reporte guardado: se frena el reloj, esta pregunta ya no está en juego
+                        avisado = true;
+                        clearInterval(intervalo);
+                        formRespuesta.classList.add('is-sending');
+
+                        mostrarMensaje('success', datos.mensaje);
+                        campos.classList.add('d-none');
+                        botonEnviar.classList.add('d-none');
+                        botonCancelar.classList.add('d-none');
+
+                        siguienteUrl = datos.siguiente_url;
+                        botonContinuar.href = siguienteUrl;
+                        botonContinuar.classList.remove('d-none');
+                        botonContinuar.focus();
+                        return;
+                    }
+
+                    // Reporte duplicado u otro rechazo: se avisa y se sigue con la misma pregunta
+                    mostrarMensaje(datos.duplicado ? 'warning' : 'danger', datos.mensaje || 'No se pudo enviar el reporte.');
+                    if (datos.siguiente_url) {
+                        siguienteUrl = datos.siguiente_url;
+                    }
+                    campos.classList.add('d-none');
+                    botonEnviar.classList.add('d-none');
+                    botonCancelar.textContent = 'Volver a la pregunta';
+                })
+                .catch(function () {
+                    mostrarMensaje('danger', 'No se pudo enviar el reporte. Revisá tu conexión y probá de nuevo.');
+                    botonEnviar.disabled = false;
+                    botonEnviar.textContent = 'Confirmar reporte';
+                });
+        });
+
+        // Cada vez que se abre, el modal vuelve a su estado inicial
+        modalReportar.addEventListener('show.bs.modal', function () {
+            mensaje.className = 'alert d-none mb-3';
+            mensaje.textContent = '';
+            campos.classList.remove('d-none');
+            botonEnviar.classList.remove('d-none');
+            botonEnviar.disabled = false;
+            botonEnviar.textContent = 'Confirmar reporte';
+            botonCancelar.classList.remove('d-none');
+            botonCancelar.textContent = 'Cancelar';
+        });
+
+        // Si el reporte cambió la pregunta, al cerrar el modal se pasa a la siguiente
+        modalReportar.addEventListener('hidden.bs.modal', function () {
+            if (siguienteUrl) {
+                window.location.href = siguienteUrl;
+            }
+        });
     })();
 </script>
 

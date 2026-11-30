@@ -214,4 +214,53 @@ class EditorModel
             [$estado, $id]
         );
     }
+
+    // ---------------------------------------------------------------- REPORTES
+
+    const REPORTES_POR_PAGINA = 20;
+
+    // $soloPendientes: solo los reportes de preguntas que siguen en estado REPORTADA
+    public function contarReportes(bool $soloPendientes): int
+    {
+        $where = $soloPendientes ? "WHERE p.estado = 'REPORTADA'" : '';
+
+        $fila = $this->database->queryOne(
+            "SELECT COUNT(*) AS total FROM reportes r JOIN preguntas p ON p.id = r.pregunta_id $where"
+        );
+        return (int) ($fila['total'] ?? 0);
+    }
+
+    public function listarReportes(bool $soloPendientes, int $pagina): array
+    {
+        $where = $soloPendientes ? "WHERE p.estado = 'REPORTADA'" : '';
+        $limite = self::REPORTES_POR_PAGINA;
+        $desde = max($pagina - 1, 0) * $limite;
+
+        return $this->database->queryAll(
+            "SELECT r.id, r.motivo, r.fecha,
+                    p.id AS pregunta_id, p.enunciado, p.estado,
+                    c.nombre AS categoria, c.color,
+                    u.usuario AS usuario
+             FROM reportes r
+             JOIN preguntas p ON p.id = r.pregunta_id
+             JOIN categorias c ON c.id = p.categoria_id
+             JOIN usuarios u ON u.id = r.usuario_id
+             $where
+             ORDER BY r.fecha DESC, r.id DESC
+             LIMIT $limite OFFSET $desde"
+        ) ?: [];
+    }
+
+    // Reportes de una pregunta (para verlos al revisarla en el formulario)
+    public function getReportesDePregunta(int $preguntaId): array
+    {
+        return $this->database->queryAll(
+            "SELECT r.motivo, r.fecha, u.usuario AS usuario
+             FROM reportes r
+             JOIN usuarios u ON u.id = r.usuario_id
+             WHERE r.pregunta_id = ?
+             ORDER BY r.fecha DESC, r.id DESC",
+            [$preguntaId]
+        ) ?: [];
+    }
 }
