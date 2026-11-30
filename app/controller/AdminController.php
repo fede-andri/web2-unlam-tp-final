@@ -58,8 +58,17 @@ class AdminController
 
     public function estadisticas()
     {
+        $periodo = $_GET['periodo'] ?? 'anio';
         $this->render->renderiza('adminEstadisticas',
-            $this->obtenerDatosEstadisticas()
+            array_merge(
+                $this->obtenerDatosEstadisticas($periodo),
+                [
+                    'es_dia'     => $periodo === 'dia',
+                    'es_semana'  => $periodo === 'semana',
+                    'es_mes'     => $periodo === 'mes',
+                    'es_anio'    => $periodo === 'anio',
+                ]
+            )
         );
     }
 
@@ -185,10 +194,10 @@ class AdminController
         ];
     }
 
-    public function obtenerDatosEstadisticas(): array
+    public function obtenerDatosEstadisticas($periodo): array
     {
         $sexos = $this->adminModel->obtenerUsuariosPorSexo();
-        $paises = $this->adminModel->obtenerUsuariosPorPais();
+        $paises = $this->adminModel->obtenerUsuariosPorPais($periodo);
         $edades = $this->adminModel->obtenerUsuariosPorEdad();
         $aciertos = $this->adminModel->obtenerAciertosPorRango();
         $graficoSexo = $this->prepararGrafico($sexos, 'sexo');

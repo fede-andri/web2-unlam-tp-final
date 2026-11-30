@@ -45,14 +45,16 @@ class AdminModel
         return (int)$resultado['total'];
     }
 
-    public function obtenerUsuariosPorPais()
+    public function obtenerUsuariosPorPais($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo,"fecha_creacion");
         $sql = "
             SELECT
                 pais,
                 COUNT(*) AS total
             FROM usuarios
             WHERE rol = 'JUGADOR'
+            $filtro
             GROUP BY pais
             ORDER BY total DESC
         ";
@@ -165,69 +167,78 @@ class AdminModel
         ];
     }
 
-    public function obtenerAciertosPorRango()
-    {
-        $sql = "
-            SELECT
-                p.usuario_id,
-                SUM(
-                    CASE
-                        WHEN pp.acerto = 1 THEN 1
-                        ELSE 0
-                    END
-                ) AS aciertos,
-                COUNT(*) AS respuestas
-            FROM partida_pregunta pp
-            INNER JOIN partidas p
-                ON p.id = pp.partida_id
-            GROUP BY p.usuario_id
-        ";
+        public function obtenerAciertosPorRango(){
+            $sql = "
+                SELECT
+                    p.usuario_id,
+                    SUM(
+                        CASE
+                            WHEN pp.acerto = 1 THEN 1
+                            ELSE 0
+                        END
+                    ) AS aciertos,
+                    COUNT(*) AS respuestas
+                FROM partida_pregunta pp
+                INNER JOIN partidas p
+                    ON p.id = pp.partida_id
+                GROUP BY p.usuario_id
+            ";
 
-        $resultado = $this->database->queryAll($sql);
+            $resultado = $this->database->queryAll($sql);
 
-    $rangos = [
-        '0 - 25%'   => 0,
-        '26 - 50%'  => 0,
-        '51 - 75%'  => 0,
-        '76 - 100%' => 0
-    ];
+        $rangos = [
+            '0 - 25%'   => 0,
+            '26 - 50%'  => 0,
+            '51 - 75%'  => 0,
+            '76 - 100%' => 0
+        ];
 
-    foreach ($resultado as $fila) {
-        $respuestas = (int)$fila['respuestas'];
-        if ($respuestas === 0) {
-            continue;
+        foreach ($resultado as $fila) {
+            $respuestas = (int)$fila['respuestas'];
+            if ($respuestas === 0) {
+                continue;
+            }
+            $aciertos = (int)$fila['aciertos'];
+            $porcentaje = ($aciertos * 100) / $respuestas;
+
+            if ($porcentaje <= 25) {
+                $rangos['0 - 25%']++;
+            } elseif ($porcentaje <= 50) {
+                $rangos['26 - 50%']++;
+            } elseif ($porcentaje <= 75) {
+                $rangos['51 - 75%']++;
+            } else {
+                $rangos['76 - 100%']++;
+            }
         }
-        $aciertos = (int)$fila['aciertos'];
-        $porcentaje = ($aciertos * 100) / $respuestas;
+        return [
+            [
+                'rango' => '0 - 25%',
+                'total' => $rangos['0 - 25%']
+            ],
+            [
+                'rango' => '26 - 50%',
+                'total' => $rangos['26 - 50%']
+            ],
+            [
+                'rango' => '51 - 75%',
+                'total' => $rangos['51 - 75%']
+            ],
+            [
+                'rango' => '76 - 100%',
+                'total' => $rangos['76 - 100%']
+            ]
+        ];
+    }
 
-        if ($porcentaje <= 25) {
-            $rangos['0 - 25%']++;
-        } elseif ($porcentaje <= 50) {
-            $rangos['26 - 50%']++;
-        } elseif ($porcentaje <= 75) {
-            $rangos['51 - 75%']++;
-        } else {
-            $rangos['76 - 100%']++;
+    private function obtenerFiltroPeriodo($periodo, $campoFecha){
+        switch ($periodo) {
+            case 'dia': return " AND DATE($campoFecha) = CURDATE() ";
+            case 'semana': return " AND $campoFecha >= DATE_SUB(NOW(), INTERVAL 7 DAY) ";
+            case 'mes': return " AND $campoFecha >= DATE_SUB(NOW(), INTERVAL 1 MONTH) ";
+            case 'anio':
+            default: return " AND $campoFecha >= DATE_SUB(NOW(), INTERVAL 1 YEAR) ";
         }
     }
-    return [
-        [
-            'rango' => '0 - 25%',
-            'total' => $rangos['0 - 25%']
-        ],
-        [
-            'rango' => '26 - 50%',
-            'total' => $rangos['26 - 50%']
-        ],
-        [
-            'rango' => '51 - 75%',
-            'total' => $rangos['51 - 75%']
-        ],
-        [
-            'rango' => '76 - 100%',
-            'total' => $rangos['76 - 100%']
-        ]
-    ];
-}
 
 }
