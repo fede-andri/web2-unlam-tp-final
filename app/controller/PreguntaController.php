@@ -93,7 +93,15 @@ class PreguntaController
         if (!isset($_SESSION['usuario_id'])) {
             $this->redirigir($this->appConfig['login_show_url']);
         }
-        return (int) $_SESSION['usuario_id'];
+
+        $usuarioId = (int) $_SESSION['usuario_id'];
+
+        // Los editores crean y gestionan las preguntas desde su panel, no las sugieren
+        if ($this->model->esEditor($usuarioId)) {
+            $this->redirigir('/editor/show');
+        }
+
+        return $usuarioId;
     }
 
     private function redirigir(string $ruta): void

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#091411">
+    <title>{{titulo}} | Editor | Preguntones</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="/web2-unlam-tp-final/estilos/aplicacion.css" rel="stylesheet">
+    <link href="/web2-unlam-tp-final/estilos/editor.css" rel="stylesheet">
+</head>
+<body class="editor-page">
+
+    {{> components/headerView}}
+
+    <main class="page-content">
+
+        <div>
+            <p class="eyebrow mb-0">Panel de editor</p>
+            <h1 class="page-title">{{titulo}}</h1>
+            <p class="page-subtitle mb-0">Completá el enunciado, cargá las 4 respuestas y marcá cuál es la correcta.</p>
+        </div>
+
+        <section class="panel editor-formulario">
+
+            {{#error}}
+                <div class="alert alert-danger" role="alert">{{error}}</div>
+            {{/error}}
+
+            <form method="POST" action="{{accion_url}}">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                {{#es_edicion}}
+                    <input type="hidden" name="id" value="{{pregunta_id}}">
+                {{/es_edicion}}
+
+                <div class="editor-campos">
+                    <div>
+                        <label for="categoria_id" class="form-label">Categoría</label>
+                        <select id="categoria_id" name="categoria_id" class="form-select" required>
+                            <option value="">Seleccionar</option>
+                            {{#categorias}}
+                                <option value="{{id}}" {{#seleccionada}}selected{{/seleccionada}}>{{nombre}}</option>
+                            {{/categorias}}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="estado" class="form-label">Estado</label>
+                        <select id="estado" name="estado" class="form-select" required>
+                            {{#estados}}
+                                <option value="{{valor}}" {{#seleccionado}}selected{{/seleccionado}}>{{texto}}</option>
+                            {{/estados}}
+                        </select>
+                        <div class="form-text">Solo las preguntas activas aparecen en el juego.</div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="enunciado" class="form-label">Enunciado</label>
+                    <textarea id="enunciado" name="enunciado" class="form-control" rows="3" maxlength="500" required>{{enunciado}}</textarea>
+                </div>
+
+                <fieldset class="editor-respuestas">
+                    <legend class="form-label">Respuestas</legend>
+                    <p class="form-text mt-0">Son 4 respuestas obligatorias. Marcá con el círculo cuál es la correcta.</p>
+
+                    {{#respuestas}}
+                        <div class="editor-respuesta">
+                            <input type="hidden" name="respuestas[{{indice}}][id]" value="{{id}}">
+
+                            <label class="editor-respuesta-correcta" title="Marcar como correcta">
+                                <input type="radio" name="correcta" value="{{indice}}" {{#es_correcta}}checked{{/es_correcta}} required>
+                                <span class="visually-hidden">Respuesta {{letra}} correcta</span>
+                            </label>
+
+                            <span class="editor-respuesta-letra" aria-hidden="true">{{letra}}</span>
+
+                            <input type="text"
+                                   name="respuestas[{{indice}}][texto]"
+                                   value="{{texto}}"
+                                   class="form-control"
+                                   maxlength="255"
+                                   placeholder="Respuesta {{letra}}{{#sobrante}} (sobra: dejala vacía para quitarla){{/sobrante}}"
+                                   aria-label="Texto de la respuesta {{letra}}"
+                                   {{#obligatoria}}required{{/obligatoria}}>
+                        </div>
+                    {{/respuestas}}
+                </fieldset>
+
+                <div class="editor-botones">
+                    <button type="submit" class="btn btn-accent btn-lg">{{texto_boton}}</button>
+                    <a href="{{cancelar_url}}" class="btn btn-outline-accent btn-lg">Cancelar</a>
+                </div>
+            </form>
+        </section>
+
+        {{> components/footerView}}
+    </main>
+</body>
+</html>

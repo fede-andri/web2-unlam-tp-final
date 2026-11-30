@@ -418,4 +418,15 @@ class PartidaModel
             }
             return 'MEDIA';
         }
+
+    // Los usuarios con rol EDITOR no juegan: solo gestionan el contenido del juego.
+    // El rol se lee de la base en cada pedido, así un cambio de rol vale de inmediato.
+    public function esEditor(int $usuarioId): bool
+    {
+        $fila = $this->database->queryOne(
+            "SELECT rol FROM usuarios WHERE id = ?",
+            [$usuarioId]
+        );
+        return strtoupper((string) ($fila['rol'] ?? '')) === 'EDITOR';
+    }
 }

@@ -25,6 +25,13 @@ class RankingController{
         }
         $base      = $this->appConfig['base_path_url'];
         $usuarioId = (int) $_SESSION['usuario_id'];
+
+        // El ranking es del juego: los editores van a su panel
+        if ($this->model->esEditor($usuarioId)) {
+            header('Location:' . $base . '/editor/show');
+            exit();
+        }
+
         $periodo = Request::get('periodo', RankingModel::PERIODO_POR_DEFECTO);
         if (!RankingModel::esPeriodoValido($periodo)) {
             $periodo = RankingModel::PERIODO_POR_DEFECTO;
