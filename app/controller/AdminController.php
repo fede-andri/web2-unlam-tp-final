@@ -41,17 +41,22 @@ class AdminController
 
     public function metricas()
     {
+        $periodo = $_GET['periodo'] ?? 'anio';
         $this->render->renderiza(
             'adminMetricas',
             [
-                'jugadores' => $this->adminModel->contarJugadores(),
+                'jugadores' => $this->adminModel->contarJugadores($periodo),
                 'partidas' => $this->adminModel->contarPartidas(),
                 'preguntas_creadas' => $this->adminModel->contarPreguntasCreadas(),
                 'usuarios_nuevos' => $this->adminModel->contarUsuariosNuevosHoy(),
                 'base_url' => $this->appConfig['base_path_url'],
                 'mostrar_logout' => true,
                 'logout_url' => $this->appConfig['base_path_url'] . $this->appConfig['logout_url'],
-                'admin_url' => $this->appConfig['base_path_url'] . $this->appConfig['admin_show_url']
+                'admin_url' => $this->appConfig['base_path_url'] . $this->appConfig['admin_show_url'],
+                'es_dia'     => $periodo === 'dia',
+                'es_semana'  => $periodo === 'semana',
+                'es_mes'     => $periodo === 'mes',
+                'es_anio'    => $periodo === 'anio'
             ]
         );
     }

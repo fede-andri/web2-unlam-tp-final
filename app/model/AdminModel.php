@@ -10,11 +10,13 @@ class AdminModel
     public function __construct($database){
         $this->database = $database;
     }
-    public function contarJugadores(){
+    public function contarJugadores($periodo){
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha_creacion");
         $resultadoTotalJugadores = $this->database->queryOne("
             SELECT COUNT(*) AS total
             FROM usuarios
             WHERE rol = 'JUGADOR'
+            $filtro
         ");
         return (int)$resultadoTotalJugadores['total'];
     }
