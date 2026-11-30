@@ -32,6 +32,43 @@
         </p>
     </section>
 
+    <form method="GET" class="mb-4 no-print">
+        <input type="hidden" name="controller" value="admin">
+        <input type="hidden" name="method" value="metricas">
+
+        <div class="row align-items-end">
+            <div class="col-md-3">
+                <label for="periodo" class="form-label">
+                    Período
+                </label>
+
+                <select id="periodo" name="periodo" class="form-select">
+                    <option value="dia" {{#es_dia}}selected{{/es_dia}}>
+                        Hoy
+                    </option>
+
+                    <option value="semana" {{#es_semana}}selected{{/es_semana}}>
+                        Última semana
+                    </option>
+
+                    <option value="mes" {{#es_mes}}selected{{/es_mes}}>
+                        Último mes
+                    </option>
+
+                    <option value="anio" {{#es_anio}}selected{{/es_anio}}>
+                        Último año
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-accent">
+                    Aplicar filtro
+                </button>
+            </div>
+        </div>
+    </form>
+
     <div class="row g-4">
         <!-- Jugadores -->
         <div class="col-md-6 col-xl-3">

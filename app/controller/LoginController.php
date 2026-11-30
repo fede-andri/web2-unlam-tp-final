@@ -150,6 +150,7 @@ class LoginController
 
         $linkRecuperacion =
             $this->appConfig['base_url']
+            .$this->appConfig['base_path_url']
             . $this->appConfig['restablecer_password_url']
             . '?token='
             . $token;
