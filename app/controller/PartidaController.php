@@ -130,31 +130,29 @@ class PartidaController
             'tiempo_url' => $this->appConfig['base_path_url'] . '/partida/tiempoAgotado',
             'segundos_totales' => PartidaModel::SEGUNDOS_POR_PREGUNTA,
             'segundos_restantes' => $restantes,
-            'reportar_url' => $this->appConfig['base_path_url'] . '/partida/reportar',
         ]));
     }
 
     // POST /partida/reportar  (AJAX: responde JSON)
+    // Se reporta desde la pantalla de resultado, con la partida ya terminada:
+    // reportar no cambia el resultado ni sirve para saltearse una pregunta en juego.
     public function reportar()
     {
         $usuarioId = $this->requiereLogin();
-        $base = $this->appConfig['base_path_url'];
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->responderJson(405, ['ok' => false, 'mensaje' => 'Método no permitido.']);
         }
 
-        $partida = $this->model->getPartidaEnCurso($usuarioId);
-        if ($partida === null || empty($partida['pregunta_actual_id'])) {
-            $this->responderJson(409, [
+        $partidaId = (int) Request::post('partida_id', 0);
+        $preguntaId = (int) Request::post('pregunta_id', 0);
+
+        if (!$this->model->preguntaDePartidaTerminada($partidaId, $usuarioId, $preguntaId)) {
+            $this->responderJson(403, [
                 'ok' => false,
-                'mensaje' => 'No tenés una pregunta en juego para reportar.',
-                'siguiente_url' => $base . $this->appConfig['lobby_url'],
+                'mensaje' => 'Solo podés reportar preguntas de tus partidas terminadas.',
             ]);
         }
-
-        $partidaId = (int) $partida['id'];
-        $preguntaId = (int) $partida['pregunta_actual_id'];
 
         $motivo = trim((string) Request::post('motivo', ''));
         if ($motivo === '') {
@@ -170,18 +168,9 @@ class PartidaController
             ]);
         }
 
-        // La pregunta reportada sale de la partida y se asigna otra (con el tiempo reiniciado)
-        $reemplazada = $this->model->reemplazarPreguntaReportada($partidaId, $preguntaId);
-        if (!$reemplazada) {
-            $this->model->terminarPartida($partidaId);
-        }
-
         $this->responderJson(200, [
             'ok' => true,
-            'mensaje' => $reemplazada
-                ? '¡Gracias! Tu reporte se guardó y la pregunta fue enviada a revisión. Te asignamos una nueva pregunta.'
-                : '¡Gracias! Tu reporte se guardó y la pregunta fue enviada a revisión. No quedan más preguntas disponibles: la partida terminó.',
-            'siguiente_url' => $base . ($reemplazada ? '/partida/jugar' : '/partida/resultado?id=' . $partidaId),
+            'mensaje' => '¡Gracias! Tu reporte se guardó y la pregunta fue enviada a un editor para su revisión.',
         ]);
     }
 
@@ -283,7 +272,33 @@ class PartidaController
 
         $estadisticas = $this->getEstadisticasFomateadas($usuarioId);
 
+        // Preguntas de la ronda, cada una con su botón para reportarla
+        $preguntasJugadas = [];
+        foreach ($this->model->getPreguntasDePartida((int) $partida['id'], $usuarioId) as $i => $fila) {
+            if ((int) $fila['sin_responder'] === 1) {
+                $resultado = ['texto' => 'Sin responder', 'clase' => 'tiempo'];
+            } elseif ((int) $fila['acerto'] === 1) {
+                $resultado = ['texto' => 'Correcta', 'clase' => 'correcta'];
+            } else {
+                $resultado = ['texto' => 'Incorrecta', 'clase' => 'incorrecta'];
+            }
+
+            $preguntasJugadas[] = [
+                'numero' => $i + 1,
+                'pregunta_id' => (int) $fila['pregunta_id'],
+                'enunciado' => $fila['enunciado'],
+                'resultado_texto' => $resultado['texto'],
+                'resultado_clase' => $resultado['clase'],
+                'ya_reportada' => (int) $fila['ya_reportada'] === 1,
+            ];
+        }
+
         $data = array_merge($this->datosHeader(), [
+            'partida_id' => (int) $partida['id'],
+            'preguntas_jugadas' => $preguntasJugadas,
+            'cantidad_preguntas' => count($preguntasJugadas),
+            'hay_preguntas_jugadas' => count($preguntasJugadas) > 0,
+            'reportar_url' => $this->appConfig['base_path_url'] . '/partida/reportar',
             'puntaje' => $puntaje,
             'singular' => $puntaje === 1,
             'perdio' => $detalle !== null || $tiempoAgotado,
