@@ -21,10 +21,13 @@ class AdminModel
         return (int)$resultadoTotalJugadores['total'];
     }
 
-    public function contarPartidas(){
+    public function contarPartidas($periodo){
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha");
         $resultadoTotalPartidas = $this->database->queryOne("
             SELECT COUNT(*) AS total
             FROM partidas
+            WHERE 1 = 1
+            $filtro
         ");
         return (int)$resultadoTotalPartidas['total'];
     }

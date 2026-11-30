@@ -46,7 +46,7 @@ class AdminController
             'adminMetricas',
             [
                 'jugadores' => $this->adminModel->contarJugadores($periodo),
-                'partidas' => $this->adminModel->contarPartidas(),
+                'partidas' => $this->adminModel->contarPartidas($periodo),
                 'preguntas_creadas' => $this->adminModel->contarPreguntasCreadas(),
                 'usuarios_nuevos' => $this->adminModel->contarUsuariosNuevosHoy(),
                 'base_url' => $this->appConfig['base_path_url'],
