@@ -3,6 +3,7 @@
 namespace app\controller;
 
 use app\model\RankingModel;
+use app\model\PartidaModel;
 
 class LobbyController
 {
@@ -124,6 +125,7 @@ class LobbyController
             'ranking_etiqueta' => RankingModel::PERIODOS[RankingModel::PERIODO_POR_DEFECTO]['etiqueta'],
             'ranking' => $ranking,
             'mi_posicion' => $miPosicion,
+            'dificultad_usuario' => $this->model->getDificultadDeUsuario($usuarioIdActual),
 //            'crear_pregunta_bloqueada' => $nivel < $nivelRequerido,
 //            'nivel_requerido_crear_pregunta' => $nivelRequerido,
 //            'niveles_faltantes' => max($nivelRequerido - $nivel, 0),

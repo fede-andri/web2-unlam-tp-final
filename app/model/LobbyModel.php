@@ -125,4 +125,31 @@ class LobbyModel
 
         return $this->database->queryAll($sql, [$usuarioId]);
     }
+    public function getDificultadDeUsuario(int $usuarioId)
+    {
+        $fila = $this->database->queryOne(
+            "SELECT COUNT(*) AS respondidas,
+                COALESCE(SUM(pp.acerto), 0) AS aciertos
+         FROM partida_pregunta pp
+         JOIN partidas pa ON pa.id = pp.partida_id
+         WHERE pa.usuario_id = ?
+           AND pp.respuesta_elegida_id IS NOT NULL",
+            [$usuarioId]
+        );
+
+        $respondidas = (int) ($fila['respondidas'] ?? 0);
+        if ($respondidas < PartidaModel::MIN_RESPUESTAS) {
+            return 'Media';
+        }
+
+        $ratio = (int) $fila['aciertos'] / $respondidas * 100;
+
+        if ($ratio > PartidaModel::FACIL) {
+            return 'Difícil';
+        }
+        if ($ratio < PartidaModel::DIFICIL) {
+            return 'Fácil';
+        }
+        return 'Media';
+    }
 }
