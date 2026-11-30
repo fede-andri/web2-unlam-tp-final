@@ -247,6 +247,38 @@ class AdminModel
         ];
     }
 
+    public function obtenerUsuarios()
+    {
+        $sql = "
+            SELECT
+                id,
+                nombre,
+                usuario,
+                email,
+                rol,
+                validado,
+                fecha_creacion
+            FROM usuarios
+            ORDER BY fecha_creacion DESC
+        ";
+        return $this->database->queryAll($sql);
+    }
+
+    public function actualizarRolUsuario($usuarioId, $rol){
+        $sql = "
+        UPDATE usuarios
+        SET rol = ?
+        WHERE id = ?
+    ";
+        return $this->database->execute(
+            $sql,
+            [
+                $rol,
+                $usuarioId
+            ]
+        );
+    }
+
     private function obtenerFiltroPeriodo($periodo, $campoFecha){
         switch ($periodo) {
             case 'dia': return " AND DATE($campoFecha) = CURDATE() ";

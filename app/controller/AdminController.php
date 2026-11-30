@@ -190,11 +190,41 @@ class AdminController
 
     public function gestion()
     {
-        $this->render->renderiza('adminGestion',
+        $usuarios = $this->adminModel->obtenerUsuarios();
+
+        $this->render->renderiza(
+            'adminGestion',
             [
-                'admin_url' => $this->appConfig['base_path_url'] . $this->appConfig['admin_show_url']
+                'usuarios' => $usuarios,
+                'admin_url' => $this->appConfig['base_path_url'] . $this->appConfig['admin_show_url'],
+                'actualizar_rol_usuario_url' => $this->appConfig['base_path_url'] . $this->appConfig['actualizar_rol_usuario_url'],
+                'rol_actualizado' => isset($_GET['rol_actualizado']),
             ]
         );
+    }
+
+    public function actualizarRol(){
+        $id = $_GET['id'] ?? null;
+        $rol = $_GET['rol'] ?? null;
+
+        if (!$id || !$rol) {
+            header('Location:' . $this->appConfig['base_path_url'] . $this->appConfig['gestion_url']);
+            exit();
+        }
+
+        $rolesPermitidos = [
+            'ADMIN',
+            'EDITOR',
+            'JUGADOR'
+        ];
+
+        if (!in_array($rol, $rolesPermitidos)) {
+            header('Location:' . $this->appConfig['base_path_url'] . $this->appConfig['gestion_url']);
+            exit();
+        }
+        $this->adminModel->actualizarRolUsuario($id, $rol);
+        header('Location:' . $this->appConfig['base_path_url'] . $this->appConfig['gestion_url'] . "?rol_actualizado=ok");
+        exit();
     }
 
     private function prepararGrafico(

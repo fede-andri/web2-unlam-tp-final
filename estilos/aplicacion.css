@@ -1388,6 +1388,21 @@ body.lobby-page {
     color: var(--text);
 }
 
+.modal-info {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: .375rem;
+    color: #212529;
+    min-height: 42px;
+    padding: .75rem;
+    font-weight: 600;
+}
+
+#editarRolModal .form-label {
+    color: #212529 !important;
+    font-weight: 600 !important;
+}
+
 @media print {
     .no-print {
         display: none !important;

@@ -33,23 +33,216 @@
         </p>
     </section>
 
-    <div class="card shadow-sm">
-        <div class="card-body py-5 text-center">
-            <h3>
-                Próximamente
+    <div class="card shadow-sm mb-4" >
+        <div class="card-body">
+            <h3 class="mb-4">
+                Usuarios registrados
             </h3>
-            <p class="text-muted mb-4">
-                Aquí se incorporarán funciones administrativas y herramientas de moderación.
-            </p>
 
-            <a href="{{admin_url}}" class="btn btn-outline-accent">
-                Volver al Panel
-            </a>
+            <div class="table-responsive">
+                {{#rol_actualizado}}
+                    <div class="alert alert-success" role="alert">
+                        Rol actualizado correctamente.
+                    </div>
+                {{/rol_actualizado}}
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Usuario</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th>Validado</th>
+                            <th>Fecha Alta</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {{#usuarios}}
+                            <tr>
+                                <td>{{id}}</td>
+                                <td>{{usuario}}</td>
+                                <td>{{nombre}}</td>
+                                <td>{{email}}</td>
+
+                                <td>
+                                    <span class="badge bg-primary">{{rol}}</span>
+                                </td>
+
+                                <td>
+                                    {{#validado}}
+                                        <span class="badge bg-success">Sí</span>
+                                    {{/validado}}
+
+                                    {{^validado}}
+                                        <span class="badge bg-danger">No</span>
+                                    {{/validado}}
+                                </td>
+                                <td>{{fecha_creacion}}</td>
+                                <td>
+                                    <button
+                                            type="button"
+                                            class="btn btn-sm btn-success"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editarRolModal"
+                                            data-id="{{id}}"
+                                            data-usuario="{{usuario}}"
+                                            data-rol="{{rol}}">
+                                        Editar Rol
+                                    </button>
+                                </td>
+                            </tr>
+                        {{/usuarios}}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
+    <a href="{{admin_url}}" class="btn btn-outline-accent">
+        Volver al Panel
+    </a>
 </main>
+
+    <div class="modal fade" id="editarRolModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-gear"></i>
+                        Cambiar Rol de Usuario
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" style="color: black">
+                            Usuario
+                        </label>
+                        <div id="modalUsuario" class="modal-info"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" style="color: black">
+                            Rol Actual
+                        </label>
+                        <div id="modalRol" class="modal-info"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nuevoRol" class="form-label" style="color: black">
+                            Nuevo Rol
+                        </label>
+
+                        <select id="nuevoRol" class="form-select">
+                            <option value="JUGADOR">
+                                JUGADOR
+                            </option>
+                            <option value="EDITOR">
+                                EDITOR
+                            </option>
+                            <option value="ADMIN">
+                                ADMIN
+                            </option>
+                        </select>
+                    </div>
+                    <input type="hidden" id="modalUsuarioId">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="button" class="btn btn-success" id="btnGuardarRol">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
 {{> components/footerView}}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const editarRolModal =
+            document.getElementById('editarRolModal');
+
+    editarRolModal.addEventListener(
+            'show.bs.modal',
+            function (event) {
+
+                const boton =
+                        event.relatedTarget;
+
+                const usuario =
+                        boton.getAttribute(
+                                'data-usuario'
+                        );
+
+                const rol =
+                        boton.getAttribute(
+                                'data-rol'
+                        );
+
+                const id =
+                        boton.getAttribute(
+                                'data-id'
+                        );
+
+                document.getElementById(
+                        'modalUsuarioId'
+                ).value = id;
+
+                document.getElementById(
+                        'nuevoRol'
+                ).value = rol;
+
+                document.getElementById(
+                        'modalUsuario'
+                ).textContent = usuario;
+
+                document.getElementById(
+                        'modalRol'
+                ).textContent = rol;
+
+
+                document
+                        .getElementById('btnGuardarRol')
+                        .addEventListener('click', function () {
+
+                            const id =
+                                    document.getElementById(
+                                            'modalUsuarioId'
+                                    ).value;
+
+                            const rol =
+                                    document.getElementById(
+                                            'nuevoRol'
+                                    ).value;
+
+                            window.location.href =
+                                    window.adminConfig.actualizarRolUrl
+                                    + '?id=' + id
+                                    + '&rol=' + rol;
+
+                        });
+            }
+
+
+    );
+
+</script>
+
+<script>
+    window.adminConfig = {
+        actualizarRolUrl: '{{actualizar_rol_usuario_url}}'
+    };
+</script>
 
 </body>
 </html>

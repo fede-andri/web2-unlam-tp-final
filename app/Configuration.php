@@ -182,6 +182,7 @@ class Configuration
             "metricas_url" => $this->config["app"]["metricas_url"],
             "estadisticas_url" => $this->config["app"]["estadisticas_url"],
             "gestion_url" => $this->config["app"]["gestion_url"],
+            "actualizar_rol_usuario_url" => $this->config["app"]["actualizar_rol_usuario_url"],
         ];
     }
 
