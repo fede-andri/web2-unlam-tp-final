@@ -11,19 +11,25 @@ class AdminController
     private $appConfig;
     //private $preguntaModel;
     private $adminModel;
+    private $monitorModel;
+    private $monitorCodigo;
 
     public function __construct(
         $render,
         $usuarioModel,
         $appConfig,
         //$preguntaModel = null
-        $adminModel
+        $adminModel,
+        $monitorModel,
+        $monitorCodigo
     )
     {
+        $this->monitorCodigo = $monitorCodigo;
         $this->render = $render;
         $this->usuarioModel = $usuarioModel;
         $this->appConfig = $appConfig;
         $this->adminModel = $adminModel;
+        $this->monitorModel = $monitorModel;
         //$this->preguntaModel = $preguntaModel;
     }
 
@@ -37,6 +43,111 @@ class AdminController
             'admin',
             $this->datosAdminBase()
         );
+    }
+
+    // ---------------------------------------------------------------- MONITOR EN TIEMPO REAL
+
+    // GET /admin/monitor : la página. Los datos los trae por AJAX desde monitorDatos().
+    public function monitor()
+    {
+        $this->requiereAdmin();
+
+        $this->render->renderiza('adminMonitor', array_merge($this->datosAdminBase(), [
+            'monitor_datos_url' => $this->appConfig['base_path_url'] . '/admin/monitorDatos',
+            'monitor_codigo_url' => $this->appConfig['base_path_url'] . '/admin/monitorCodigo',
+            'indice_codigo' => $this->monitorCodigo->indice(),
+            'intervalo_ms' => 5000,
+            'minutos_conectado' => \app\model\MonitorModel::MINUTOS_CONECTADO,
+        ]));
+    }
+
+    // GET /admin/monitorCodigo?estado=partidas.tiempo : qué hace un estado y el código que lo maneja (AJAX)
+    public function monitorCodigo()
+    {
+        $this->exigirAdminJson();
+
+        $estado = (string) ($_GET['estado'] ?? '');
+        if (!$this->monitorCodigo->existe($estado)) {
+            $this->responderJson(404, ['ok' => false, 'mensaje' => 'Estado desconocido.']);
+        }
+
+        $this->responderJson(200, ['ok' => true, 'estado' => $this->monitorCodigo->getEstado($estado)]);
+    }
+
+    // Para los endpoints AJAX: en vez de redirigir, responde 401 en JSON
+    private function exigirAdminJson()
+    {
+        $usuario = isset($_SESSION['usuario_id']) ? $this->usuarioModel->buscarPorId($_SESSION['usuario_id']) : null;
+        if (!$usuario || $usuario['rol'] !== 'ADMIN') {
+            $this->responderJson(401, ['ok' => false, 'mensaje' => 'Sesión vencida o sin permisos de administrador.']);
+        }
+    }
+
+    // GET /admin/monitorDatos : foto del estado de la app en JSON (AJAX)
+    public function monitorDatos()
+    {
+        $this->exigirAdminJson();
+
+        $conectados = [];
+        $usuarios = ['desconectado' => 0, 'lobby' => 0, 'jugando' => 0, 'staff' => 0];
+
+        foreach ($this->monitorModel->getConectados() as $fila) {
+            $esJugador = $fila['rol'] === 'JUGADOR';
+            $estado = !$esJugador ? 'staff' : ((int) $fila['jugando'] === 1 ? 'jugando' : 'lobby');
+            $usuarios[$estado]++;
+
+            $conectados[] = [
+                'usuario' => $fila['usuario'],
+                'rol' => $fila['rol'],
+                'estado' => $estado,
+                'hace_segundos' => (int) $fila['hace_segundos'],
+            ];
+        }
+        $usuarios['desconectado'] = max(0, $this->monitorModel->contarJugadores() - $usuarios['lobby'] - $usuarios['jugando']);
+
+        $enCurso = [];
+        foreach ($this->monitorModel->getPartidasEnCurso() as $fila) {
+            $enCurso[] = [
+                'id' => (int) $fila['id'],
+                'usuario' => $fila['usuario'],
+                'categoria' => $fila['categoria'] ?? 'Sin categoría',
+                'color' => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $fila['color']) ? $fila['color'] : '#62d4b8',
+                'puntaje' => (int) $fila['puntaje'],
+                'duracion_segundos' => (int) $fila['duracion_segundos'],
+                'restantes' => $fila['restantes'] === null ? null : (int) $fila['restantes'],
+            ];
+        }
+
+        $actividad = [];
+        foreach ($this->monitorModel->getActividadReciente() as $fila) {
+            $actividad[] = [
+                'tipo' => $fila['tipo'],
+                'usuario' => $fila['usuario'],
+                'detalle' => $fila['detalle'],
+                'hora' => $fila['hora'],
+                'hace_segundos' => (int) $fila['hace_segundos'],
+            ];
+        }
+
+        $this->responderJson(200, [
+            'ok' => true,
+            'generado' => $this->monitorModel->getHoraActual(),
+            'usuarios' => $usuarios,
+            'conectados' => $conectados,
+            'partidas' => $this->monitorModel->contarPartidasPorEstado(),
+            'en_curso' => $enCurso,
+            'preguntas' => $this->monitorModel->contarPreguntasPorEstado(),
+            'actividad' => $actividad,
+        ]);
+    }
+
+    private function responderJson(int $status, array $datos)
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode($datos);
+        exit();
     }
 
     public function metricas()
@@ -196,6 +307,7 @@ class AdminController
             'metricas_url' => $this->appConfig['base_path_url']. $this->appConfig['metricas_url'],
             'estadisticas_url' => $this->appConfig['base_path_url']. $this->appConfig['estadisticas_url'],
             'gestion_url' => $this->appConfig['base_path_url'] . $this->appConfig['gestion_url'] ,
+            'monitor_url' => $base . '/admin/monitor',
         ];
     }
 

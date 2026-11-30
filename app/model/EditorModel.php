@@ -75,7 +75,9 @@ class EditorModel
         $desde = max($pagina - 1, 0) * $limite;
 
         return $this->database->queryAll(
-            "SELECT p.id, p.enunciado, p.estado, c.nombre AS categoria, c.color
+            "SELECT p.id, p.enunciado, p.estado, c.nombre AS categoria, c.color,
+                (SELECT COUNT(*) FROM reportes r
+                    WHERE r.pregunta_id = p.id AND r.resuelto = 0) AS cantidad_reportes
              FROM preguntas p
              JOIN categorias c ON c.id = p.categoria_id
              $where
@@ -83,6 +85,28 @@ class EditorModel
              LIMIT $limite OFFSET $desde",
             $parametros
         ) ?: [];
+    }
+    public function getReportesPendientesConMotivo(int $preguntaId)
+    {
+        return $this->database->queryAll(
+            "SELECT u.usuario, r.motivo,
+                DATE_FORMAT(r.fecha, '%d/%m/%Y %H:%i') AS fecha_reporte
+         FROM reportes r
+         JOIN usuarios u ON u.id = r.usuario_id
+         WHERE r.pregunta_id = ? AND r.resuelto = 0
+         ORDER BY r.fecha DESC, r.id DESC",
+            [$preguntaId]
+        ) ?: [];
+    }
+
+    public function marcarReportesResueltos(int $preguntaId, int $editorId)
+    {
+        $this->database->execute(
+            "UPDATE reportes
+         SET resuelto = 1, resuelto_por = ?, fecha_resolucion = NOW()
+         WHERE pregunta_id = ? AND resuelto = 0",
+            [$editorId, $preguntaId]
+        );
     }
 
     // La pregunta con todas sus respuestas, o null si no existe
@@ -189,5 +213,54 @@ class EditorModel
             "UPDATE preguntas SET estado = ? WHERE id = ?",
             [$estado, $id]
         );
+    }
+
+    // ---------------------------------------------------------------- REPORTES
+
+    const REPORTES_POR_PAGINA = 20;
+
+    // $soloPendientes: solo los reportes de preguntas que siguen en estado REPORTADA
+    public function contarReportes(bool $soloPendientes): int
+    {
+        $where = $soloPendientes ? "WHERE p.estado = 'REPORTADA'" : '';
+
+        $fila = $this->database->queryOne(
+            "SELECT COUNT(*) AS total FROM reportes r JOIN preguntas p ON p.id = r.pregunta_id $where"
+        );
+        return (int) ($fila['total'] ?? 0);
+    }
+
+    public function listarReportes(bool $soloPendientes, int $pagina): array
+    {
+        $where = $soloPendientes ? "WHERE p.estado = 'REPORTADA'" : '';
+        $limite = self::REPORTES_POR_PAGINA;
+        $desde = max($pagina - 1, 0) * $limite;
+
+        return $this->database->queryAll(
+            "SELECT r.id, r.motivo, r.fecha,
+                    p.id AS pregunta_id, p.enunciado, p.estado,
+                    c.nombre AS categoria, c.color,
+                    u.usuario AS usuario
+             FROM reportes r
+             JOIN preguntas p ON p.id = r.pregunta_id
+             JOIN categorias c ON c.id = p.categoria_id
+             JOIN usuarios u ON u.id = r.usuario_id
+             $where
+             ORDER BY r.fecha DESC, r.id DESC
+             LIMIT $limite OFFSET $desde"
+        ) ?: [];
+    }
+
+    // Reportes de una pregunta (para verlos al revisarla en el formulario)
+    public function getReportesDePregunta(int $preguntaId): array
+    {
+        return $this->database->queryAll(
+            "SELECT r.motivo, r.fecha, u.usuario AS usuario
+             FROM reportes r
+             JOIN usuarios u ON u.id = r.usuario_id
+             WHERE r.pregunta_id = ?
+             ORDER BY r.fecha DESC, r.id DESC",
+            [$preguntaId]
+        ) ?: [];
     }
 }

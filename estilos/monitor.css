@@ -1,0 +1,669 @@
+/* Monitor en tiempo real del administrador */
+
+.monitor-page .page-content {
+    width: min(100% - 2rem, 1640px);
+}
+
+.monitor-page .monitor-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.monitor-page .monitor-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.monitor-page .monitor-estado {
+    color: var(--muted);
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.monitor-page .monitor-estado.is-error { color: var(--danger-text); }
+.monitor-page .monitor-estado.is-pausado { color: var(--gold); }
+
+/* ------------------------------------------------------------ Dos columnas */
+.monitor-page .monitor-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.monitor-page .monitor-col-codigo {
+    position: sticky;
+    top: 1rem;
+}
+
+@media (max-width: 1100px) {
+    .monitor-page .monitor-columnas { grid-template-columns: minmax(0, 1fr); }
+    .monitor-page .monitor-col-codigo { position: static; }
+}
+
+/* ------------------------------------------------------------ Resumen */
+.monitor-page .monitor-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+}
+
+.monitor-page .monitor-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+}
+
+.monitor-page .monitor-tile dt {
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.monitor-page .monitor-tile dd {
+    display: inline-block;
+    margin: .35rem 0 0;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.monitor-page .monitor-tile dd.is-cambio {
+    animation: tile-pop .9s cubic-bezier(.2, 1.6, .4, 1);
+}
+
+@keyframes tile-pop {
+    0% { transform: scale(1); color: var(--text); }
+    30% { transform: scale(1.35); color: var(--accent); }
+    100% { transform: scale(1); color: var(--text); }
+}
+
+/* ------------------------------------------------------------ Paneles */
+.monitor-page .panel {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+}
+
+/* .panel no trae padding propio (solo su cabecera): se lo da al contenido */
+.monitor-page .panel > :not(.panel-heading) {
+    margin-left: 1.5rem;
+    margin-right: 1.5rem;
+}
+
+.monitor-page .panel-heading { margin-bottom: 1rem; }
+
+.monitor-page .monitor-subtitulo {
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 .75rem;
+}
+
+.monitor-page .monitor-nota {
+    color: var(--muted);
+    font-size: .875rem;
+    margin-top: .9rem;
+}
+
+.monitor-page .monitor-vacio {
+    color: var(--muted);
+    margin: .5rem 0 0;
+}
+
+/* ------------------------------------------------------------ Diagramas */
+.monitor-page .diagrama {
+    display: block;
+    width: calc(100% - 3rem); /* descuenta el margen lateral del panel */
+    height: auto;
+    margin: .25rem auto .5rem;
+    font-family: inherit;
+    overflow: visible;
+}
+
+.diagrama .estado {
+    cursor: pointer;
+    outline: none;
+}
+
+.diagrama .estado rect {
+    fill: var(--surface-raised);
+    stroke: var(--border);
+    stroke-width: 1.5;
+    transition: fill .35s, stroke .35s;
+}
+
+.diagrama .estado:hover rect,
+.diagrama .estado:focus-visible rect {
+    stroke: var(--text);
+}
+
+.diagrama .estado.is-activo rect {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+
+.diagrama .estado.alerta.is-activo rect {
+    fill: rgba(200, 170, 110, .14);
+    stroke: var(--gold);
+}
+
+/* Estado elegido para ver su código */
+.diagrama .estado.is-seleccionado rect {
+    stroke: #fff;
+    stroke-width: 2.5;
+    stroke-dasharray: 7 4;
+    animation: seleccion-marcha 1s linear infinite;
+}
+
+@keyframes seleccion-marcha {
+    to { stroke-dashoffset: -22; }
+}
+
+.diagrama .estado-nombre {
+    fill: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    text-anchor: middle;
+    pointer-events: none;
+}
+
+.diagrama .estado-valor {
+    fill: var(--text);
+    font-size: 28px;
+    font-weight: 700;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.diagrama .estado.sub .estado-valor { font-size: 22px; }
+.diagrama .estado.mini .estado-nombre { font-size: 12px; }
+.diagrama .estado.mini .estado-valor { font-size: 18px; }
+
+.diagrama .estado.is-activo .estado-nombre { fill: var(--text); }
+
+/* Más específicas que .transicion-texto / .estado-nombre para que no las pisen */
+.diagrama text.izq { text-anchor: start; }
+.diagrama text.der { text-anchor: end; }
+
+/* Animación de cambio de estado: destello + brillo + número que salta */
+.diagrama .estado.is-cambio {
+    animation: estado-brillo 1.6s ease-out;
+}
+
+.diagrama .estado.is-cambio rect {
+    animation: estado-destello 1.6s ease-out;
+}
+
+.diagrama .estado.is-cambio .estado-valor {
+    animation: valor-salto .9s cubic-bezier(.2, 1.8, .4, 1);
+}
+
+@keyframes estado-brillo {
+    0% { filter: drop-shadow(0 0 0 rgba(98, 212, 184, 0)); }
+    20% { filter: drop-shadow(0 0 14px rgba(98, 212, 184, .95)); }
+    100% { filter: drop-shadow(0 0 0 rgba(98, 212, 184, 0)); }
+}
+
+@keyframes estado-destello {
+    0% { fill: var(--surface-raised); stroke-width: 1.5; }
+    15% { fill: rgba(98, 212, 184, .45); stroke: #b9fff0; stroke-width: 4; }
+    100% { stroke-width: 2; }
+}
+
+@keyframes valor-salto {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.5); fill: #b9fff0; }
+    100% { transform: scale(1); }
+}
+
+/* "+1" / "−1" que sube y se desvanece */
+.diagrama .delta {
+    font-size: 16px;
+    font-weight: 800;
+    text-anchor: end;
+    pointer-events: none;
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    animation: delta-sube 1.8s ease-out forwards;
+}
+
+.diagrama .delta.sube { fill: var(--accent); }
+.diagrama .delta.baja { fill: var(--gold); }
+
+@keyframes delta-sube {
+    0% { opacity: 0; transform: translateY(6px); }
+    15% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-26px); }
+}
+
+.diagrama .compuesto {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
+}
+
+.diagrama .compuesto-nombre { fill: var(--text); font-size: 13px; }
+
+.diagrama .inicio { fill: var(--text); }
+
+.diagrama .transicion {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.4;
+    marker-end: url(#flecha);
+}
+
+.flecha-punta { fill: var(--muted); }
+
+/* Halo del color del panel: el texto nunca queda pegado a una línea */
+.diagrama .transicion-texto {
+    fill: var(--muted);
+    font-size: 11.5px;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+}
+
+.diagrama tspan { font-weight: 700; }
+
+/* ------------------------------------------------------------ Jugadores activos */
+.monitor-page .monitor-jugadores {
+    border-top: 1px solid var(--border);
+    margin-top: .75rem;
+    padding-top: 1rem;
+}
+
+.monitor-page .monitor-lista-jugadores {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: .6rem;
+}
+
+.monitor-page .monitor-jugador {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .75rem;
+    padding: .65rem .85rem;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: .85rem;
+    cursor: pointer;
+    transition: border-color .2s;
+}
+
+.monitor-page .monitor-jugador:hover,
+.monitor-page .monitor-jugador:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.monitor-page .monitor-jugador.is-cambio {
+    animation: jugador-cambio 1.6s ease-out;
+}
+
+@keyframes jugador-cambio {
+    0% { background: rgba(98, 212, 184, .4); transform: translateX(-4px); }
+    20% { transform: translateX(0); }
+    100% { background: var(--surface-raised); }
+}
+
+.monitor-page .monitor-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.monitor-page .monitor-jugador-nombre {
+    font-weight: 600;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.monitor-page .monitor-jugador-hace {
+    display: block;
+    white-space: normal;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 400;
+}
+
+/* ------------------------------------------------------------ Chips */
+.monitor-page .monitor-chip {
+    display: inline-block;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+}
+
+.monitor-page .monitor-chip--jugando {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.monitor-page .monitor-chip--lobby { color: var(--text); }
+
+.monitor-page .monitor-chip--vencida {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.monitor-page .monitor-punto {
+    display: inline-block;
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    margin-right: .45rem;
+}
+
+.monitor-page .monitor-num { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------ Actividad reciente */
+.monitor-page .monitor-actividad {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.monitor-page .monitor-actividad li {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: .8rem .5rem;
+    border-bottom: 1px solid rgba(160, 178, 172, .12);
+    line-height: 1.45;
+}
+
+.monitor-page .monitor-actividad li:last-child { border-bottom: 0; }
+
+.monitor-page .monitor-actividad li.is-nuevo {
+    animation: actividad-nueva 1.8s ease-out;
+}
+
+@keyframes actividad-nueva {
+    0% { background: rgba(98, 212, 184, .3); transform: translateY(-6px); opacity: 0; }
+    20% { transform: translateY(0); opacity: 1; }
+    100% { background: transparent; }
+}
+
+.monitor-page .monitor-actividad .tipo {
+    justify-self: start;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.monitor-page .monitor-actividad .tipo--reporte {
+    border-color: var(--gold);
+    background: rgba(200, 170, 110, .12);
+    color: var(--gold);
+}
+
+.monitor-page .monitor-actividad .tipo--registro {
+    border-color: var(--border);
+    background: var(--surface-raised);
+    color: var(--text);
+}
+
+.monitor-page .monitor-actividad .texto { color: var(--text); }
+
+.monitor-page .monitor-actividad .hora {
+    color: var(--muted);
+    font-size: .8rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 575px) {
+    .monitor-page .monitor-actividad li { grid-template-columns: 1fr auto; }
+    .monitor-page .monitor-actividad .texto { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ------------------------------------------------------------ Ventana de código */
+.monitor-page .monitor-codigo {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 2rem);
+    margin-bottom: 0;
+}
+
+.monitor-page #codigo-contenido {
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: .25rem;
+}
+
+.monitor-page .monitor-codigo-valor {
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.monitor-page .monitor-indice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.monitor-page .monitor-indice-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-raised);
+    color: var(--text);
+    border-radius: 999px;
+    padding: .25rem .7rem;
+    font-size: .78rem;
+    line-height: 1.3;
+}
+
+.monitor-page .monitor-indice-btn span {
+    color: var(--muted);
+    margin-right: .3rem;
+}
+
+.monitor-page .monitor-indice-btn:hover,
+.monitor-page .monitor-indice-btn:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.monitor-page .monitor-indice-btn.is-activo {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.monitor-page .monitor-codigo-vacio {
+    color: var(--muted);
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--border);
+    border-radius: .85rem;
+    text-align: center;
+}
+
+.monitor-page .codigo-titulo {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0 0 .15rem;
+}
+
+.monitor-page .codigo-diagrama {
+    color: var(--muted);
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin: 0 0 .75rem;
+}
+
+.monitor-page .codigo-comportamiento {
+    line-height: 1.55;
+    margin-bottom: 1rem;
+}
+
+.monitor-page .codigo-revisar {
+    background: rgba(200, 170, 110, .08);
+    border: 1px solid rgba(200, 170, 110, .35);
+    border-radius: .85rem;
+    padding: .85rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.monitor-page .codigo-revisar h4 {
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 .5rem;
+}
+
+.monitor-page .codigo-revisar ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    line-height: 1.5;
+    font-size: .9rem;
+}
+
+.monitor-page .codigo-fragmento {
+    border: 1px solid var(--border);
+    border-radius: .85rem;
+    margin-bottom: .85rem;
+    overflow: hidden;
+    background: #07100d;
+}
+
+.monitor-page .codigo-fragmento summary {
+    cursor: pointer;
+    padding: .7rem 1rem;
+    background: var(--surface-raised);
+    list-style-position: inside;
+}
+
+.monitor-page .codigo-funcion {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: .88rem;
+}
+
+.monitor-page .codigo-archivo {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: .76rem;
+    color: var(--muted);
+    margin-top: .15rem;
+}
+
+.monitor-page .codigo-explicacion {
+    display: block;
+    font-size: .82rem;
+    color: var(--text);
+    margin-top: .2rem;
+}
+
+.monitor-page .codigo-bloque {
+    display: flex;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: .78rem;
+    line-height: 1.6;
+}
+
+.monitor-page .codigo-bloque pre {
+    margin: 0;
+    padding: .75rem 0;
+    overflow: visible;
+    white-space: pre;
+}
+
+.monitor-page .codigo-lineas {
+    flex-shrink: 0;
+    padding: .75rem .6rem .75rem .9rem !important;
+    text-align: right;
+    color: #4f6862;
+    user-select: none;
+    border-right: 1px solid var(--border);
+}
+
+.monitor-page .codigo-fuente {
+    padding-left: .9rem !important;
+    padding-right: 1rem !important;
+    color: #d3dfdb;
+}
+
+.monitor-page .codigo-error {
+    color: var(--danger-text);
+    padding: .75rem 1rem;
+    margin: 0;
+}
+
+/* Resaltado de sintaxis */
+.tk-comentario { color: #6f8a83; font-style: italic; }
+.tk-cadena { color: #e6c07b; }
+.tk-variable { color: #8fd3ff; }
+.tk-clave { color: #f28fad; font-weight: 600; }
+.tk-numero { color: #c5a5ff; }
+.tk-funcion { color: #62d4b8; }
+
+@media (prefers-reduced-motion: reduce) {
+    .diagrama .estado.is-cambio,
+    .diagrama .estado.is-cambio rect,
+    .diagrama .estado.is-cambio .estado-valor,
+    .diagrama .estado.is-seleccionado rect,
+    .diagrama .delta,
+    .monitor-page .monitor-tile dd.is-cambio,
+    .monitor-page .monitor-jugador.is-cambio,
+    .monitor-page .monitor-actividad li.is-nuevo {
+        animation: none;
+    }
+}

@@ -131,39 +131,66 @@ class PartidaController
             'segundos_totales' => PartidaModel::SEGUNDOS_POR_PREGUNTA,
             'segundos_restantes' => $restantes,
             'reportar_url' => $this->appConfig['base_path_url'] . '/partida/reportar',
-            'reportada' => Request::get('reportada') !== null,
         ]));
     }
 
+    // POST /partida/reportar  (AJAX: responde JSON)
     public function reportar()
     {
         $usuarioId = $this->requiereLogin();
+        $base = $this->appConfig['base_path_url'];
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirigir('/partida/jugar');
+            $this->responderJson(405, ['ok' => false, 'mensaje' => 'Método no permitido.']);
         }
 
         $partida = $this->model->getPartidaEnCurso($usuarioId);
         if ($partida === null || empty($partida['pregunta_actual_id'])) {
-            $this->redirigir($this->appConfig['lobby_url']);
+            $this->responderJson(409, [
+                'ok' => false,
+                'mensaje' => 'No tenés una pregunta en juego para reportar.',
+                'siguiente_url' => $base . $this->appConfig['lobby_url'],
+            ]);
         }
 
+        $partidaId = (int) $partida['id'];
         $preguntaId = (int) $partida['pregunta_actual_id'];
-        $motivo = trim(Request::post('motivo', 'Pregunta reportada por el usuario'));
-        if (empty($motivo)) {
+
+        $motivo = trim((string) Request::post('motivo', ''));
+        if ($motivo === '') {
             $motivo = 'Pregunta inválida';
         }
+        $motivo = mb_substr($motivo, 0, 255);
 
-        $this->model->reportarPregunta($preguntaId, $usuarioId, $motivo);
-
-        $reemplazada = $this->model->reemplazarPreguntaReportada((int) $partida['id'], $preguntaId);
-
-        if (!$reemplazada) {
-            $this->model->terminarPartida((int) $partida['id']);
-            $this->redirigir('/partida/resultado?id=' . (int) $partida['id']);
+        if (!$this->model->reportarPregunta($preguntaId, $usuarioId, $motivo)) {
+            $this->responderJson(409, [
+                'ok' => false,
+                'duplicado' => true,
+                'mensaje' => 'Ya habías reportado esta pregunta. Un editor la va a revisar.',
+            ]);
         }
 
-        $this->redirigir('/partida/jugar?reportada=1');
+        // La pregunta reportada sale de la partida y se asigna otra (con el tiempo reiniciado)
+        $reemplazada = $this->model->reemplazarPreguntaReportada($partidaId, $preguntaId);
+        if (!$reemplazada) {
+            $this->model->terminarPartida($partidaId);
+        }
+
+        $this->responderJson(200, [
+            'ok' => true,
+            'mensaje' => $reemplazada
+                ? '¡Gracias! Tu reporte se guardó y la pregunta fue enviada a revisión. Te asignamos una nueva pregunta.'
+                : '¡Gracias! Tu reporte se guardó y la pregunta fue enviada a revisión. No quedan más preguntas disponibles: la partida terminó.',
+            'siguiente_url' => $base . ($reemplazada ? '/partida/jugar' : '/partida/resultado?id=' . $partidaId),
+        ]);
+    }
+
+    private function responderJson(int $status, array $datos)
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($datos);
+        exit();
     }
 
 

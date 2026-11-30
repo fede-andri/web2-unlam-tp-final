@@ -77,6 +77,10 @@ class LoginController
 
     public function logout()
     {
+        if (isset($_SESSION['usuario_id'])) {
+            $this->usuarioModel->marcarDesconectado((int) $_SESSION['usuario_id']);
+        }
+
         $_SESSION = [];
         session_destroy();
         header('Location:' . $this->appConfig['base_path_url'] .$this->appConfig['login_show_url']);

@@ -6,144 +6,150 @@
     <meta name="theme-color" content="#091411">
     <title>Preguntas | Editor | Preguntones</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link href="/web2-unlam-tp-final/estilos/aplicacion.css" rel="stylesheet">
-    <link href="/web2-unlam-tp-final/estilos/editor.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/aplicacion.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/editor.css" rel="stylesheet">
 </head>
 <body class="editor-page">
 
-    {{> components/headerView}}
+{{> components/headerView}}
 
-    <main class="page-content">
+<main class="page-content">
 
-        <div class="editor-cabecera">
-            <div>
-                <p class="eyebrow mb-0">Panel de editor</p>
-                <h1 class="page-title">Preguntas del juego</h1>
-                <p class="page-subtitle mb-0">Dá de alta, modificá y dá de baja las preguntas para mantener el contenido correcto y actualizado.</p>
-            </div>
+    <div class="editor-cabecera">
+        <div>
+            <p class="eyebrow mb-0">Panel de editor</p>
+            <h1 class="page-title">Preguntas del juego</h1>
+            <p class="page-subtitle mb-0">Dá de alta, modificá y dá de baja las preguntas para mantener el contenido correcto y actualizado.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{reportes_url}}" class="btn btn-outline-accent btn-lg editor-nueva">Ver reportes</a>
             <a href="{{nueva_url}}" class="btn btn-accent btn-lg editor-nueva">Nueva pregunta</a>
         </div>
+    </div>
 
-        {{#ok}}
-            <div class="alert alert-success" role="status">{{ok}}</div>
-        {{/ok}}
-        {{#error}}
-            <div class="alert alert-danger" role="alert">{{error}}</div>
-        {{/error}}
+    {{#ok}}
+        <div class="alert alert-success" role="status">{{ok}}</div>
+    {{/ok}}
+    {{#error}}
+        <div class="alert alert-danger" role="alert">{{error}}</div>
+    {{/error}}
 
-        <nav class="editor-solapas" aria-label="Filtrar por estado">
-            {{#solapas}}
-                <a href="{{url}}" class="editor-solapa {{#activa}}is-active{{/activa}}" {{#activa}}aria-current="page"{{/activa}}>
-                    {{texto}} <span class="editor-solapa-cantidad">{{cantidad}}</span>
-                </a>
-            {{/solapas}}
-        </nav>
+    <nav class="editor-solapas" aria-label="Filtrar por estado">
+        {{#solapas}}
+            <a href="{{url}}" class="editor-solapa {{#activa}}is-active{{/activa}}" {{#activa}}aria-current="page"{{/activa}}>
+                {{texto}} <span class="editor-solapa-cantidad">{{cantidad}}</span>
+            </a>
+        {{/solapas}}
+    </nav>
 
-        <form method="GET" action="{{listado_url}}" class="editor-filtros">
-            {{#estado_filtro}}
-                <input type="hidden" name="estado" value="{{estado_filtro}}">
-            {{/estado_filtro}}
+    <form method="GET" action="{{listado_url}}" class="editor-filtros">
+        {{#estado_filtro}}
+            <input type="hidden" name="estado" value="{{estado_filtro}}">
+        {{/estado_filtro}}
 
-            <div>
-                <label for="filtro-categoria" class="form-label">Categoría</label>
-                <select id="filtro-categoria" name="categoria" class="form-select">
-                    <option value="">Todas</option>
-                    {{#categorias}}
-                        <option value="{{id}}" {{#seleccionada}}selected{{/seleccionada}}>{{nombre}}</option>
-                    {{/categorias}}
-                </select>
-            </div>
+        <div>
+            <label for="filtro-categoria" class="form-label">Categoría</label>
+            <select id="filtro-categoria" name="categoria" class="form-select">
+                <option value="">Todas</option>
+                {{#categorias}}
+                    <option value="{{id}}" {{#seleccionada}}selected{{/seleccionada}}>{{nombre}}</option>
+                {{/categorias}}
+            </select>
+        </div>
 
-            <div>
-                <label for="filtro-busqueda" class="form-label">Buscar en el enunciado</label>
-                <input type="search" id="filtro-busqueda" name="q" value="{{busqueda}}" class="form-control" placeholder="Palabra o frase">
-            </div>
+        <div>
+            <label for="filtro-busqueda" class="form-label">Buscar en el enunciado</label>
+            <input type="search" id="filtro-busqueda" name="q" value="{{busqueda}}" class="form-control" placeholder="Palabra o frase">
+        </div>
 
-            <div class="editor-filtros-botones">
-                <button type="submit" class="btn btn-outline-accent">Filtrar</button>
-                {{#hay_filtros}}
-                    <a href="{{limpiar_url}}" class="header-link">Limpiar</a>
-                {{/hay_filtros}}
-            </div>
-        </form>
+        <div class="editor-filtros-botones">
+            <button type="submit" class="btn btn-outline-accent">Filtrar</button>
+            {{#hay_filtros}}
+                <a href="{{limpiar_url}}" class="header-link">Limpiar</a>
+            {{/hay_filtros}}
+        </div>
+    </form>
 
-        <section class="panel" aria-labelledby="editor-listado-titulo">
-            <div class="panel-heading">
-                <h2 id="editor-listado-titulo">Listado</h2>
-                <span class="live-label">{{total}} {{#hay_filtros}}resultado(s){{/hay_filtros}}{{^hay_filtros}}pregunta(s){{/hay_filtros}}</span>
-            </div>
+    <section class="panel" aria-labelledby="editor-listado-titulo">
+        <div class="panel-heading">
+            <h2 id="editor-listado-titulo">Listado</h2>
+            <span class="live-label">{{total}} {{#hay_filtros}}resultado(s){{/hay_filtros}}{{^hay_filtros}}pregunta(s){{/hay_filtros}}</span>
+        </div>
 
-            {{#hay_preguntas}}
-                <div class="table-responsive">
-                    <table class="table ranking-table editor-tabla align-middle">
-                        <thead>
+        {{#hay_preguntas}}
+            <div class="table-responsive">
+                <table class="table ranking-table editor-tabla align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col">N.º</th>
+                        <th scope="col">Pregunta</th>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col" class="text-end">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {{#preguntas}}
                         <tr>
-                            <th scope="col">N.º</th>
-                            <th scope="col">Pregunta</th>
-                            <th scope="col">Categoría</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col" class="text-end">Acciones</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {{#preguntas}}
-                            <tr>
-                                <td data-label="N.º">{{id}}</td>
-                                <td data-label="Pregunta" class="editor-enunciado" title="{{enunciado_completo}}">{{enunciado}}</td>
-                                <td data-label="Categoría">
+                            <td data-label="N.º">{{id}}</td>
+                            <td data-label="Pregunta" class="editor-enunciado" title="{{enunciado_completo}}">{{enunciado}}</td>
+                            <td data-label="Categoría">
                                     <span class="editor-categoria">
                                         <span class="editor-punto" style="background-color: {{color}}" aria-hidden="true"></span>{{categoria}}
                                     </span>
-                                </td>
-                                <td data-label="Estado">
-                                    <span class="editor-estado editor-estado--{{estado_clase}}">{{estado_texto}}</span>
-                                </td>
-                                <td data-label="Acciones" class="text-end">
-                                    <div class="editor-acciones">
-                                        <a href="{{editar_url}}" class="btn btn-outline-accent btn-sm">Modificar</a>
+                            </td>
+                            <td data-label="Estado">
+                                <span class="editor-estado editor-estado--{{estado_clase}}">{{estado_texto}}</span>
+                                {{#cantidad_reportes}}
+                                    <span class="editor-reportes-cantidad" title="Entrá a Modificar para leer los motivos">{{cantidad_reportes}} reporte(s)</span>
+                                {{/cantidad_reportes}}
+                            </td>
+                            <td data-label="Acciones" class="text-end">
+                                <div class="editor-acciones">
+                                    <a href="{{editar_url}}" class="btn btn-outline-accent btn-sm">Modificar</a>
 
-                                        {{#puede_baja}}
-                                            <form method="POST" action="{{baja_url}}"
-                                                  onsubmit="return confirm('¿Dar de baja esta pregunta? Dejará de aparecer en el juego.');">
-                                                <input type="hidden" name="csrf" value="{{csrf}}">
-                                                <input type="hidden" name="id" value="{{id}}">
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Dar de baja</button>
-                                            </form>
-                                        {{/puede_baja}}
+                                    {{#puede_baja}}
+                                        <form method="POST" action="{{baja_url}}"
+                                              onsubmit="return confirm('¿Dar de baja esta pregunta? Dejará de aparecer en el juego.');">
+                                            <input type="hidden" name="csrf" value="{{csrf}}">
+                                            <input type="hidden" name="id" value="{{id}}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Dar de baja</button>
+                                        </form>
+                                    {{/puede_baja}}
 
-                                        {{#puede_reactivar}}
-                                            <form method="POST" action="{{reactivar_url}}">
-                                                <input type="hidden" name="csrf" value="{{csrf}}">
-                                                <input type="hidden" name="id" value="{{id}}">
-                                                <button type="submit" class="btn btn-outline-accent btn-sm">Reactivar</button>
-                                            </form>
-                                        {{/puede_reactivar}}
-                                    </div>
-                                </td>
-                            </tr>
-                        {{/preguntas}}
-                        </tbody>
-                    </table>
-                </div>
+                                    {{#puede_reactivar}}
+                                        <form method="POST" action="{{reactivar_url}}">
+                                            <input type="hidden" name="csrf" value="{{csrf}}">
+                                            <input type="hidden" name="id" value="{{id}}">
+                                            <button type="submit" class="btn btn-outline-accent btn-sm">Reactivar</button>
+                                        </form>
+                                    {{/puede_reactivar}}
+                                </div>
+                            </td>
+                        </tr>
+                    {{/preguntas}}
+                    </tbody>
+                </table>
+            </div>
 
-                {{#hay_paginas}}
-                    <nav class="editor-paginacion" aria-label="Paginación">
-                        {{#anterior_url}}<a href="{{anterior_url}}" class="btn btn-outline-accent btn-sm">← Anterior</a>{{/anterior_url}}
-                        <span>Página {{pagina}} de {{paginas}}</span>
-                        {{#siguiente_url}}<a href="{{siguiente_url}}" class="btn btn-outline-accent btn-sm">Siguiente →</a>{{/siguiente_url}}
-                    </nav>
-                {{/hay_paginas}}
-            {{/hay_preguntas}}
+            {{#hay_paginas}}
+                <nav class="editor-paginacion" aria-label="Paginación">
+                    {{#anterior_url}}<a href="{{anterior_url}}" class="btn btn-outline-accent btn-sm">← Anterior</a>{{/anterior_url}}
+                    <span>Página {{pagina}} de {{paginas}}</span>
+                    {{#siguiente_url}}<a href="{{siguiente_url}}" class="btn btn-outline-accent btn-sm">Siguiente →</a>{{/siguiente_url}}
+                </nav>
+            {{/hay_paginas}}
+        {{/hay_preguntas}}
 
-            {{^hay_preguntas}}
-                <div class="empty-state">
-                    <h3>No hay preguntas para mostrar</h3>
-                    <p>Probá con otros filtros o creá una pregunta nueva.</p>
-                </div>
-            {{/hay_preguntas}}
-        </section>
+        {{^hay_preguntas}}
+            <div class="empty-state">
+                <h3>No hay preguntas para mostrar</h3>
+                <p>Probá con otros filtros o creá una pregunta nueva.</p>
+            </div>
+        {{/hay_preguntas}}
+    </section>
 
-        {{> components/footerView}}
-    </main>
+    {{> components/footerView}}
+</main>
 </body>
 </html>
