@@ -61,14 +61,16 @@ class AdminModel
         return $this->database->queryAll($sql);
     }
 
-    public function obtenerUsuariosPorSexo()
+    public function obtenerUsuariosPorSexo($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo,"fecha_creacion");
         $sql = "
         SELECT
             sexo,
             COUNT(*) AS total
         FROM usuarios
         WHERE rol = 'JUGADOR'
+        $filtro
         GROUP BY sexo
     ";
 

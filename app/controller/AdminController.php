@@ -196,7 +196,7 @@ class AdminController
 
     public function obtenerDatosEstadisticas($periodo): array
     {
-        $sexos = $this->adminModel->obtenerUsuariosPorSexo();
+        $sexos = $this->adminModel->obtenerUsuariosPorSexo($periodo);
         $paises = $this->adminModel->obtenerUsuariosPorPais($periodo);
         $edades = $this->adminModel->obtenerUsuariosPorEdad();
         $aciertos = $this->adminModel->obtenerAciertosPorRango();
