@@ -125,14 +125,14 @@ class MonitorCodigoService
             'partidas.sin_preguntas' => [
                 'diagrama' => 'Partida',
                 'titulo' => 'Terminada · Sin preguntas',
-                'comportamiento' => 'No quedaban preguntas para asignar (asignarSiguientePregunta devolvió false), por ejemplo después de un reporte o al responder bien la última de la categoría.',
+                'comportamiento' => 'No quedaban preguntas para asignar (asignarSiguientePregunta devolvió false): el jugador respondió bien la última pregunta disponible de la categoría.',
                 'revisar' => [
                     'Si pasa muy seguido: hay pocas preguntas ACTIVAS en esa categoría o elegirPregunta() filtra de más.',
                 ],
                 'fragmentos' => [
                     [self::PARTIDA_MODEL, 'asignarSiguientePregunta', 'Devuelve false si no hay pregunta para asignar.'],
                     [self::PARTIDA_MODEL, 'elegirPregunta', 'Consulta que elige la pregunta.'],
-                    [self::PARTIDA_CTRL, 'reportar', 'Al reportar, si no hay reemplazo la partida termina.'],
+                    [self::PARTIDA_CTRL, 'responder', 'Si acierta y no hay otra pregunta, termina la partida.'],
                 ],
             ],
 
@@ -165,13 +165,14 @@ class MonitorCodigoService
             'preguntas.REPORTADA' => [
                 'diagrama' => 'Pregunta',
                 'titulo' => 'Reportada',
-                'comportamiento' => 'Un jugador la reportó desde la partida (AJAX). Se guarda el reporte (un usuario no puede repetirlo), la pregunta sale del juego y queda para que un editor la revise.',
+                'comportamiento' => 'Un jugador la reportó (AJAX) desde la pantalla de resultado, con la partida ya terminada: así reportar no sirve para saltearse una pregunta. Solo puede reportar preguntas de sus propias partidas terminadas, una vez cada una. La pregunta sale del juego y queda para que un editor la revise.',
                 'revisar' => [
                     'Si reportar da error: falta la tabla reportes (migracion-reportes.sql).',
                     'Si deja reportar dos veces: revisar yaReportoPregunta() y la clave única uk_reporte_pregunta_usuario.',
                 ],
                 'fragmentos' => [
                     [self::PARTIDA_CTRL, 'reportar', 'Endpoint AJAX que responde JSON.'],
+                    [self::PARTIDA_MODEL, 'preguntaDePartidaTerminada', 'Solo deja reportar preguntas de partidas terminadas del jugador.'],
                     [self::PARTIDA_MODEL, 'reportarPregunta', 'Guarda el reporte y marca la pregunta REPORTADA.'],
                     [self::PARTIDA_MODEL, 'yaReportoPregunta', 'Evita reportes duplicados.'],
                 ],
