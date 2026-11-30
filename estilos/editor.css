@@ -1,0 +1,476 @@
+
+.editor-page {
+    --editor-pad: 1.5rem;
+}
+
+/* Cabecera con el botón "Nueva pregunta" */
+.editor-page .editor-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.editor-page .editor-nueva {
+    flex-shrink: 0;
+}
+
+/* Solapas por estado */
+.editor-page .editor-solapas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-block: 1.5rem 1rem;
+}
+
+.editor-page .editor-solapa {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .95rem;
+    border: 1px solid var(--border, rgba(160, 178, 172, .25));
+    border-radius: 999px;
+    color: var(--muted, #a0b2ac);
+    font-size: .92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.editor-page .editor-solapa:hover {
+    color: var(--text, #eef6f3);
+    background: rgba(98, 212, 184, .07);
+}
+
+.editor-page .editor-solapa.is-active {
+    border-color: var(--accent, #62d4b8);
+    background: rgba(98, 212, 184, .14);
+    color: var(--accent, #62d4b8);
+}
+
+.editor-page .editor-solapa-cantidad {
+    min-width: 1.5rem;
+    padding: .05rem .4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    font-size: .78rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Filtros */
+.editor-page .editor-filtros {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+    align-items: end;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.editor-page .editor-filtros-botones {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.editor-page .editor-filtros .btn {
+    min-height: 2.9rem;
+}
+
+/* Tabla */
+.editor-page .panel-heading {
+    padding-inline: var(--editor-pad);
+    flex-wrap: wrap;
+    row-gap: .35rem;
+}
+
+.editor-page .editor-tabla thead th:first-child,
+.editor-page .editor-tabla tbody td:first-child {
+    width: 1%;
+    padding-left: var(--editor-pad);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.editor-page .editor-tabla thead th:last-child,
+.editor-page .editor-tabla tbody td:last-child {
+    padding-right: var(--editor-pad);
+}
+
+.editor-page .editor-enunciado {
+    min-width: 16rem;
+    overflow-wrap: anywhere;
+}
+
+.editor-page .editor-categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    white-space: nowrap;
+}
+
+.editor-page .editor-punto {
+    width: .75rem;
+    height: .75rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+/* Estado de la pregunta */
+.editor-page .editor-estado {
+    display: inline-block;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    white-space: nowrap;
+}
+
+.editor-page .editor-estado--activa {
+    background: rgba(98, 212, 184, .15);
+    color: var(--accent, #62d4b8);
+}
+
+.editor-page .editor-estado--pendiente {
+    background: rgba(224, 176, 80, .16);
+    color: #e0b050;
+}
+
+.editor-page .editor-estado--reportada {
+    background: rgba(255, 138, 101, .16);
+    color: #ff9d7a;
+}
+
+.editor-page .editor-estado--baja {
+    background: rgba(160, 178, 172, .16);
+    color: var(--muted, #a0b2ac);
+}
+
+.editor-page .editor-acciones {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+}
+
+.editor-page .editor-acciones form {
+    margin: 0;
+}
+
+.editor-page .editor-acciones .btn {
+    min-height: 2.4rem;
+    white-space: nowrap;
+}
+
+.editor-page .editor-paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem var(--editor-pad) 1.25rem;
+    color: var(--muted, #a0b2ac);
+    font-size: .9rem;
+}
+
+/* Formulario de alta y modificación */
+.editor-page .editor-formulario {
+    max-width: 820px;
+    margin-top: 1.5rem;
+    padding: var(--editor-pad);
+}
+
+.editor-page .editor-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.editor-page .editor-respuestas {
+    margin: 0 0 1.75rem;
+    padding: 0;
+    border: 0;
+}
+
+.editor-page .editor-respuestas legend {
+    float: none;
+    width: auto;
+    margin-bottom: .25rem;
+    padding: 0;
+}
+
+.editor-page .editor-respuesta {
+    display: grid;
+    grid-template-columns: auto 1.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .65rem;
+}
+
+.editor-page .editor-respuesta-correcta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin: 0;
+    cursor: pointer;
+}
+
+.editor-page .editor-respuesta-correcta input {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0;
+    accent-color: var(--accent, #62d4b8);
+    cursor: pointer;
+}
+
+.editor-page .editor-respuesta-letra {
+    color: var(--muted, #a0b2ac);
+    font-weight: 750;
+    text-align: center;
+}
+
+.editor-page .editor-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.editor-page .editor-botones .btn {
+    min-height: 3rem;
+}
+
+.editor-page textarea.form-control {
+    min-height: 6rem;
+    resize: vertical;
+}
+.editor-page .form-text {
+    color: #fff;
+}
+
+/* ==========================================================
+   TABLET  (hasta 768px)
+   La tabla se convierte en tarjetas: una por pregunta.
+   ========================================================== */
+@media (max-width: 768px) {
+
+    .editor-page {
+        --editor-pad: 1.25rem;
+    }
+
+    .editor-page .page-content {
+        padding-block: 2rem 2.5rem;
+    }
+
+    .editor-page .page-title {
+        font-size: 2.3rem;
+    }
+
+    .editor-page .editor-filtros {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .editor-page .editor-filtros-botones {
+        grid-column: 1 / -1;
+    }
+
+    /* Tabla -> tarjetas */
+    .editor-page .editor-tabla thead {
+        display: none;
+    }
+
+    .editor-page .editor-tabla,
+    .editor-page .editor-tabla tbody {
+        display: block;
+    }
+
+    .editor-page .editor-tabla tbody tr {
+        display: block;
+        padding: 1rem var(--editor-pad);
+        border-bottom: 1px solid var(--border, rgba(160, 178, 172, .2));
+    }
+
+    .editor-page .editor-tabla tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .editor-page .editor-tabla tbody td,
+    .editor-page .editor-tabla tbody td:first-child,
+    .editor-page .editor-tabla tbody td:last-child {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        width: auto;
+        padding: .3rem 0;
+        border: 0;
+        text-align: right;
+        white-space: normal;
+    }
+
+    .editor-page .editor-tabla tbody td::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: var(--muted, #a0b2ac);
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .editor-page .editor-enunciado {
+        min-width: 0;
+    }
+
+    .editor-page .editor-tabla td[data-label="Acciones"] {
+        display: block;
+        padding-top: .75rem;
+    }
+
+    .editor-page .editor-tabla td[data-label="Acciones"]::before {
+        display: none;
+    }
+
+    .editor-page .editor-acciones {
+        display: flex;
+        justify-content: flex-start;
+    }
+
+    .editor-page .editor-formulario {
+        max-width: none;
+    }
+}
+
+
+/* ==========================================================
+   MOBILE  (hasta 425px)
+   ========================================================== */
+@media (max-width: 425px) {
+
+    .editor-page {
+        --editor-pad: 1rem;
+    }
+
+    /* Header: marca arriba y enlaces debajo, sin desbordar */
+    .editor-page .header-inner {
+        min-height: 60px;
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: .15rem;
+        padding-block: .4rem;
+    }
+
+    .editor-page .header-inner nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: .1rem;
+    }
+
+    .editor-page .header-link {
+        padding: .45rem .6rem;
+        font-size: .82rem;
+    }
+
+    .editor-page .page-content {
+        padding-block: 1rem 1.5rem;
+    }
+
+    .editor-page .page-title {
+        margin: .4rem 0 .5rem;
+        font-size: 1.8rem;
+        line-height: 1.1;
+    }
+
+    .editor-page .page-subtitle {
+        font-size: .92rem;
+    }
+
+    .editor-page .editor-cabecera {
+        margin-bottom: 1rem;
+    }
+
+    .editor-page .editor-nueva {
+        width: 100%;
+        min-height: 3rem;
+    }
+
+    /* Solapas en una fila que se desplaza, sin ocupar varias líneas */
+    .editor-page .editor-solapas {
+        flex-wrap: nowrap;
+        margin-block: 1rem .75rem;
+        padding-bottom: .35rem;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    .editor-page .editor-solapa {
+        flex-shrink: 0;
+        padding: .45rem .8rem;
+        font-size: .86rem;
+    }
+
+    .editor-page .editor-filtros {
+        grid-template-columns: 1fr;
+        gap: .75rem;
+    }
+
+    /* 16px evita que iOS haga zoom al enfocar un campo */
+    .editor-page .form-control,
+    .editor-page .form-select {
+        min-height: 3rem;
+        font-size: 16px;
+    }
+
+    .editor-page .editor-filtros-botones .btn {
+        flex: 1;
+    }
+
+    .editor-page .panel-heading {
+        padding-block: 1.1rem .8rem;
+    }
+
+    .editor-page .editor-tabla tbody tr {
+        padding-block: .9rem;
+    }
+
+    .editor-page .editor-acciones .btn {
+        flex: 1;
+        min-height: 2.75rem;
+    }
+
+    .editor-page .editor-acciones form {
+        flex: 1;
+        display: flex;
+    }
+
+    .editor-page .editor-acciones form .btn {
+        width: 100%;
+    }
+
+    .editor-page .editor-paginacion {
+        flex-wrap: wrap;
+        gap: .5rem .75rem;
+    }
+
+    .editor-page .editor-formulario {
+        margin-top: 1rem;
+    }
+
+    .editor-page .editor-campos {
+        grid-template-columns: 1fr;
+    }
+
+    .editor-page .editor-respuesta {
+        grid-template-columns: auto 1.25rem minmax(0, 1fr);
+        gap: .35rem;
+    }
+
+    .editor-page .editor-botones .btn {
+        flex: 1 1 100%;
+    }
+}

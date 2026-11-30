@@ -38,7 +38,7 @@ class UsuarioModel
                        COUNT(p.id) AS partidas_jugadas
                 FROM usuarios u
                 LEFT JOIN partidas p ON p.usuario_id = u.id
-                WHERE u.usuario = ? AND u.validado = 1
+                WHERE u.usuario = ? AND u.validado = 1 AND u.rol <> 'EDITOR'
                 GROUP BY u.id, u.nombre, u.usuario, u.pais, u.ciudad, u.foto, u.latitud, u.longitud";
         return $this->database->queryOne($sql, [$usuario]);
     }

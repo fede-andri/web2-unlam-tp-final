@@ -73,6 +73,7 @@ class Router
 
         $roles = [
             'admin' => ['ADMIN'],
+            'editor' => ['EDITOR'],
             'lobby' => ['JUGADOR'],
             'partida' => ['JUGADOR']
         ];
@@ -88,13 +89,23 @@ class Router
         if (isset($roles[$controller])) {
             $rolUsuario = $_SESSION['rol'] ?? '';
             if (!in_array($rolUsuario, $roles[$controller])) {
-                if ($rolUsuario === 'ADMIN') {
-                    header('Location: ' . $this->appConfig['base_path_url'] . $this->appConfig["admin_show_url"]);
-                    exit();
-                }
-                header('Location: ' . $this->appConfig['base_path_url'] .$this->appConfig['lobby_url']);
+                header('Location: ' . $this->appConfig['base_path_url'] . $this->paginaDeInicio($rolUsuario));
                 exit();
             }
+        }
+    }
+
+    private function paginaDeInicio($rol)
+    {
+        switch ($rol) {
+            case 'ADMIN':
+                return $this->appConfig['admin_show_url'];
+            case 'EDITOR':
+                return '/editor/show';
+            case 'JUGADOR':
+                return $this->appConfig['lobby_url'];
+            default:
+                return $this->appConfig['logout_url'];
         }
     }
 

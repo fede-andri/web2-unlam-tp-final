@@ -26,6 +26,8 @@ use app\model\RankingModel;
 use app\model\ReservaModel;
 use app\model\UsuarioModel;
 use app\service\MailService;
+use app\controller\EditorController;
+use app\model\EditorModel;
 use MustacheRender;
 use MyDatabase;
 use Redirect;
@@ -240,5 +242,18 @@ class Configuration
     public function getRouter()
     {
         return new Router($this, "lobby", "show", $this->getAppConfig());
+    }
+
+    public function getEditorController(){
+        return new EditorController(
+            $this->getRender(),
+            $this->getEditorModel(),
+            $this->getUsuarioModel(),
+            $this->getAppConfig()
+        );
+    }
+
+    private function getEditorModel(){
+        return new EditorModel($this->getDatabase());
     }
 }
