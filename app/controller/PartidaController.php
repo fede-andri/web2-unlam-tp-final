@@ -325,10 +325,13 @@ class PartidaController
             $this->redirigir($this->appConfig['login_show_url']);
         }
 
+        if (($_SESSION['rol'] ?? '') === 'ADMIN') {
+            $this->redirigir($this->appConfig['admin_show_url']);
+        }
         $usuarioId = (int) $_SESSION['usuario_id'];
 
         // Los editores no juegan: se los manda a su panel
-        if ($this->model->esEditor($usuarioId)) {
+        if (!$this->model->puedeJugar($usuarioId)) {
             $this->redirigir('/editor/show');
         }
 

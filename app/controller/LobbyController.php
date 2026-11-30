@@ -29,6 +29,10 @@ class LobbyController
         $usuario = $_SESSION['usuario'];
         $usuarioIdActual = (int) $_SESSION['usuario_id'];
 
+        if (($_SESSION['rol'] ?? '') === 'ADMIN') {
+            header('Location:' . $this->appConfig['base_path_url'] . $this->appConfig['admin_show_url']);
+            exit();
+        }
         // Los editores no juegan: al iniciar sesión van directo a su panel
         if ($this->rankingModel->esEditor($usuarioIdActual)) {
             header('Location:' . $this->appConfig['base_path_url'] . '/editor/show');

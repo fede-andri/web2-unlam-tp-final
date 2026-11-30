@@ -24,10 +24,13 @@ class LoginController
     public function show()
     {
         if (isset($_SESSION['usuario_id'])) {
-            header('Location:' . $this->appConfig['base_path_url'] .$this->appConfig['lobby_url']);
+            $destino = (($_SESSION['rol'] ?? '') === 'ADMIN')
+                ? $this->appConfig['admin_show_url']
+                : $this->appConfig['lobby_url'];
+
+            header('Location:' . $this->appConfig['base_path_url'] . $destino);
             exit();
         }
-
         $registroExitoso = false;
         if (isset($_GET['registro']) && $_GET['registro'] === 'ok') {
             $registroExitoso = true;
@@ -308,6 +311,7 @@ class LoginController
                         . $this->appConfig['login_show_url']
                 ]
             );
+            return;
         }
         $passwordHash = password_hash(
             $password,

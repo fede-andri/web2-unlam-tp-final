@@ -255,13 +255,13 @@ class PartidaModel
 
         // etiqueta de dificultad según el historial
         $respondidas = (int) $pregunta['total_respondidas'];
-        if ($respondidas < 5) {
+        if ($respondidas < self::MIN_RESPUESTAS) {
             $dificultad = 'Media';
         } else {
             $ratio = (float) $pregunta['total_acertadas'] / $respondidas;
-            if ($ratio > 0.70) {
+            if ($ratio > self::FACIL / 100) {
                 $dificultad = 'Fácil';
-            } elseif ($ratio < 0.30) {
+            } elseif ($ratio < self::DIFICIL / 100) {
                 $dificultad = 'Difícil';
             } else {
                 $dificultad = 'Media';
@@ -445,12 +445,15 @@ class PartidaModel
 
     // Los usuarios con rol EDITOR no juegan: solo gestionan el contenido del juego.
     // El rol se lee de la base en cada pedido, así un cambio de rol vale de inmediato.
-    public function esEditor(int $usuarioId): bool
+    const ROLES_QUE_NO_JUEGAN = ['EDITOR', 'ADMIN'];
+
+    public function puedeJugar(int $usuarioId): bool
     {
         $fila = $this->database->queryOne(
             "SELECT rol FROM usuarios WHERE id = ?",
             [$usuarioId]
         );
-        return strtoupper((string) ($fila['rol'] ?? '')) === 'EDITOR';
+        $rol = strtoupper((string) ($fila['rol'] ?? ''));
+        return !in_array($rol, self::ROLES_QUE_NO_JUEGAN, true);
     }
 }
