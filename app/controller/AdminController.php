@@ -47,7 +47,7 @@ class AdminController
             [
                 'jugadores' => $this->adminModel->contarJugadores($periodo),
                 'partidas' => $this->adminModel->contarPartidas($periodo),
-                'preguntas_creadas' => $this->adminModel->contarPreguntasCreadas(),
+                'preguntas_creadas' => $this->adminModel->contarPreguntasCreadas($periodo),
                 'usuarios_nuevos' => $this->adminModel->contarUsuariosNuevosHoy(),
                 'base_url' => $this->appConfig['base_path_url'],
                 'mostrar_logout' => true,

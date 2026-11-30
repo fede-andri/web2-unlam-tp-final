@@ -32,11 +32,15 @@ class AdminModel
         return (int)$resultadoTotalPartidas['total'];
     }
 
-    public function contarPreguntasCreadas()
+    public function contarPreguntasCreadas($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha_creacion");
         $resultadoTotalPreguntas = $this->database->queryOne("
             SELECT COUNT(*) AS total
-            FROM preguntas"
+            FROM preguntas
+            WHERE 1 = 1
+            $filtro"
+
         );
         return (int)$resultadoTotalPreguntas['total'];
     }
