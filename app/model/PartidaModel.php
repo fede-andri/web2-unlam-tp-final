@@ -132,7 +132,7 @@ class PartidaModel
         // Si la partida es de una categoria, solo salen preguntas de esa categoria
         $categoriaId = isset($partida['categoria_id']) ? (int) $partida['categoria_id'] : null;
 
-        $preguntaId = $this->elegirPregunta($partidaId, $categoriaId);
+        $preguntaId = $this->elegirPreguntaA($partidaId, $categoriaId);
 
         if ($preguntaId === null) {
             return false;
@@ -153,7 +153,7 @@ class PartidaModel
         return true;
     }
 
-    private function elegirPregunta(int $partidaId, $categoriaId)
+    private function elegirPreguntaA(int $partidaId, $categoriaId)
     {
         // las que se quedo sin tiempo no cuentan como respondidas
         $historial = "SELECT pp.pregunta_id, MAX(pa.fecha) AS ultima_vez,
@@ -182,7 +182,7 @@ class PartidaModel
             $valores[] = $categoriaId;
         }
         $valores[] = $partidaId;
-        $valores[] = $this->getDificultadDeUsuario($partidaId);
+        $valores[] = $this->getDificultadDeUsuarioPorPartida($partidaId);
 
         //nunca vistas, sin responder alguna vez (se agoto el tiempo) o vistas hace mas de 30 dias.
         $fila = $this->database->queryOne(
@@ -436,7 +436,7 @@ class PartidaModel
         );
     }
 
-    public function getDificultadDeUsuario(int $partidaId){
+    public function getDificultadDeUsuarioPorPartida(int $partidaId){
             $fila = $this->database->queryOne(
                 "SELECT COUNT(*) AS respondidas,
                     COALESCE(SUM(pp.acerto), 0) AS aciertos
