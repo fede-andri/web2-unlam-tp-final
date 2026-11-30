@@ -1387,3 +1387,34 @@ body.lobby-page {
     border-color: var(--accent);
     color: var(--text);
 }
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    header,
+    footer,
+    nav {
+        display: none !important;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    .container {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .card {
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    canvas {
+        max-height: 350px !important;
+    }
+}
