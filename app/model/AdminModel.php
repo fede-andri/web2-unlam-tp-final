@@ -107,8 +107,9 @@ class AdminModel
         ];
     }
 
-    public function obtenerUsuariosPorEdad()
+    public function obtenerUsuariosPorEdad($periodo)
     {
+        $filtro = $this->obtenerFiltroPeriodo($periodo,"fecha_creacion");
         $sql = "
         SELECT
             TIMESTAMPDIFF(
@@ -118,6 +119,7 @@ class AdminModel
             ) AS edad
         FROM usuarios
         WHERE rol = 'JUGADOR'
+        $filtro
     ";
 
         $resultado = $this->database->queryAll($sql);

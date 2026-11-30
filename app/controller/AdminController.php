@@ -198,7 +198,7 @@ class AdminController
     {
         $sexos = $this->adminModel->obtenerUsuariosPorSexo($periodo);
         $paises = $this->adminModel->obtenerUsuariosPorPais($periodo);
-        $edades = $this->adminModel->obtenerUsuariosPorEdad();
+        $edades = $this->adminModel->obtenerUsuariosPorEdad($periodo);
         $aciertos = $this->adminModel->obtenerAciertosPorRango();
         $graficoSexo = $this->prepararGrafico($sexos, 'sexo');
         $graficoEdad = $this->prepararGrafico($edades, 'rango');
