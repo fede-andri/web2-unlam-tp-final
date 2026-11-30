@@ -112,11 +112,66 @@ class EditorController
 
             'listado_url' => $this->urlListado(),
             'nueva_url' => $base . '/editor/nueva',
+            'reportes_url' => $base . '/editor/reportes',
             'baja_url' => $base . '/editor/baja',
             'reactivar_url' => $base . '/editor/reactivar',
             'csrf' => $this->tokenCsrf(),
             'ok' => $this->mensajeOk($_GET['ok'] ?? ''),
             'error' => $this->mensajeError($_GET['error'] ?? ''),
+        ]));
+    }
+
+    // ---------------------------------------------------------------- REPORTES
+
+    // GET /editor/reportes  (?todos=1 incluye los de preguntas ya revisadas)
+    public function reportes()
+    {
+        $this->requiereEditor();
+
+        $base = $this->appConfig['base_path_url'];
+        $soloPendientes = empty($_GET['todos']);
+        $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
+
+        $total = $this->model->contarReportes($soloPendientes);
+        $paginas = max(1, (int) ceil($total / EditorModel::REPORTES_POR_PAGINA));
+        $pagina = min($pagina, $paginas);
+
+        $reportes = [];
+        foreach ($this->model->listarReportes($soloPendientes, $pagina) as $fila) {
+            $reportes[] = [
+                'fecha' => date('d/m/Y H:i', strtotime($fila['fecha'])),
+                'usuario' => $fila['usuario'],
+                'motivo' => $fila['motivo'],
+                'pregunta_id' => (int) $fila['pregunta_id'],
+                'enunciado' => mb_strimwidth($fila['enunciado'], 0, 90, '…'),
+                'enunciado_completo' => $fila['enunciado'],
+                'categoria' => $fila['categoria'],
+                'color' => $this->colorValido($fila['color']),
+                'estado_texto' => self::ESTADOS_TEXTO[$fila['estado']] ?? $fila['estado'],
+                'estado_clase' => strtolower($fila['estado']),
+                'revisar_url' => $base . '/editor/editar?id=' . (int) $fila['pregunta_id'],
+            ];
+        }
+
+        $urlPagina = function (int $numero) use ($base, $soloPendientes) {
+            $parametros = array_filter(['todos' => $soloPendientes ? 0 : 1, 'pagina' => $numero > 1 ? $numero : 0]);
+            return $base . '/editor/reportes' . ($parametros ? '?' . http_build_query($parametros) : '');
+        };
+
+        $this->render->renderiza('editorReportes', array_merge($this->datosHeader(), [
+            'reportes' => $reportes,
+            'hay_reportes' => count($reportes) > 0,
+            'total' => $total,
+            'solo_pendientes' => $soloPendientes,
+            'pendientes_url' => $base . '/editor/reportes',
+            'todos_url' => $base . '/editor/reportes?todos=1',
+            'listado_url' => $this->urlListado(),
+
+            'hay_paginas' => $paginas > 1,
+            'pagina' => $pagina,
+            'paginas' => $paginas,
+            'anterior_url' => $pagina > 1 ? $urlPagina($pagina - 1) : null,
+            'siguiente_url' => $pagina < $paginas ? $urlPagina($pagina + 1) : null,
         ]));
     }
 
@@ -384,7 +439,21 @@ class EditorController
             ];
         }
 
+        $reportes = [];
+        if ($esEdicion) {
+            foreach ($this->model->getReportesDePregunta($preguntaId) as $fila) {
+                $reportes[] = [
+                    'fecha' => date('d/m/Y H:i', strtotime($fila['fecha'])),
+                    'usuario' => $fila['usuario'],
+                    'motivo' => $fila['motivo'],
+                ];
+            }
+        }
+
         $this->render->renderiza('editorFormulario', array_merge($this->datosHeader(), [
+            'reportes' => $reportes,
+            'hay_reportes' => count($reportes) > 0,
+            'cantidad_reportes' => count($reportes),
             'titulo' => $esEdicion ? 'Modificar pregunta' : 'Nueva pregunta',
             'texto_boton' => $esEdicion ? 'Guardar cambios' : 'Crear pregunta',
             'es_edicion' => $esEdicion,

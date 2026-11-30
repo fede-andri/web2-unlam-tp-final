@@ -94,6 +94,36 @@
             </form>
         </section>
 
+        {{#hay_reportes}}
+            <section class="panel" aria-labelledby="reportes-pregunta-titulo">
+                <div class="panel-heading">
+                    <h2 id="reportes-pregunta-titulo">Reportes de los jugadores</h2>
+                    <span class="live-label">{{cantidad_reportes}} reporte(s)</span>
+                </div>
+                <p class="form-text mt-0">Revisá los motivos, corregí la pregunta y pasala a «Activa» para que vuelva al juego, o dala de baja.</p>
+                <div class="table-responsive">
+                    <table class="table ranking-table editor-tabla align-middle">
+                        <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Usuario</th>
+                            <th scope="col">Motivo</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {{#reportes}}
+                            <tr>
+                                <td data-label="Fecha">{{fecha}}</td>
+                                <td data-label="Usuario">{{usuario}}</td>
+                                <td data-label="Motivo">{{motivo}}</td>
+                            </tr>
+                        {{/reportes}}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {{/hay_reportes}}
+
         {{> components/footerView}}
     </main>
 </body>
