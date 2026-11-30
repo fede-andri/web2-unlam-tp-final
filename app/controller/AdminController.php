@@ -45,10 +45,10 @@ class AdminController
         $this->render->renderiza(
             'adminMetricas',
             [
-                'jugadores' => $this->adminModel->contarJugadores($periodo),
+                'jugadores' => $this->adminModel->contarJugadores(),
                 'partidas' => $this->adminModel->contarPartidas($periodo),
                 'preguntas_creadas' => $this->adminModel->contarPreguntasCreadas($periodo),
-                'usuarios_nuevos' => $this->adminModel->contarUsuariosNuevosHoy(),
+                'usuarios_nuevos' => $this->adminModel->contarUsuariosNuevosHoy($periodo),
                 'base_url' => $this->appConfig['base_path_url'],
                 'mostrar_logout' => true,
                 'logout_url' => $this->appConfig['base_path_url'] . $this->appConfig['logout_url'],

@@ -10,13 +10,11 @@ class AdminModel
     public function __construct($database){
         $this->database = $database;
     }
-    public function contarJugadores($periodo){
-        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha_creacion");
+    public function contarJugadores(){
         $resultadoTotalJugadores = $this->database->queryOne("
             SELECT COUNT(*) AS total
             FROM usuarios
             WHERE rol = 'JUGADOR'
-            $filtro
         ");
         return (int)$resultadoTotalJugadores['total'];
     }
@@ -45,11 +43,13 @@ class AdminModel
         return (int)$resultadoTotalPreguntas['total'];
     }
 
-    public function contarUsuariosNuevosHoy(){
+    public function contarUsuariosNuevosHoy($periodo){
+        $filtro = $this->obtenerFiltroPeriodo($periodo, "fecha_creacion");
         $resultado = $this->database->queryOne("
             SELECT COUNT(*) AS total
             FROM usuarios
-            WHERE DATE(fecha_creacion) = CURDATE()
+            WHERE rol = 'JUGADOR'
+            $filtro
         ");
         return (int)$resultado['total'];
     }
