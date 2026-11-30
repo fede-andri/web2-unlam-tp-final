@@ -474,3 +474,57 @@
         flex: 1 1 100%;
     }
 }
+/* Motivos de reporte al costado del formulario */
+.editor-layout {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+/* Con motivos: formulario a la izquierda, motivos a la derecha */
+@media (min-width: 992px) {
+    .editor-layout.con-lateral {
+        grid-template-columns: minmax(0, 1fr) 340px;
+    }
+    .editor-layout.con-lateral .editor-formulario {
+        max-width: none;
+        margin: 0;
+    }
+    .editor-layout.con-lateral .editor-reportes,
+    .editor-layout.con-lateral .editor-reportes-aviso {
+        position: sticky;
+        top: 1rem;
+    }
+}
+
+/* En pantallas chicas los motivos van arriba: se leen antes de editar */
+@media (max-width: 991.98px) {
+    .editor-layout .editor-reportes,
+    .editor-layout .editor-reportes-aviso {
+        order: -1;
+    }
+}
+
+.editor-reportes {
+    padding: 1.25rem 1.5rem;
+    border-left: 3px solid #ff7a7a;
+}
+.editor-reportes h2 {
+    font-size: 1rem;
+    margin-bottom: .75rem;
+}
+.editor-reporte {
+    padding: .75rem 0;
+    border-top: 1px solid var(--border);
+}
+.editor-reporte:first-of-type {
+    border-top: 0;
+}
+.editor-reportes-cantidad {
+    display: inline-block;
+    margin-left: .5rem;
+    font-size: .75rem;
+    font-weight: 700;
+    color: #ff7a7a;
+    white-space: nowrap;
+}

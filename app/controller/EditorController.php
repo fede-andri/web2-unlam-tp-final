@@ -60,6 +60,7 @@ class EditorController
                 'estado_texto' => self::ESTADOS_TEXTO[$fila['estado']] ?? $fila['estado'],
                 'estado_clase' => strtolower($fila['estado']),
                 'editar_url' => $base . '/editor/editar?id=' . (int) $fila['id'],
+                'cantidad_reportes' => (int) $fila['cantidad_reportes'],
                 'puede_baja' => $fila['estado'] !== 'BAJA',
                 'puede_reactivar' => $fila['estado'] === 'BAJA',
             ];
@@ -181,18 +182,20 @@ class EditorController
             ];
         }
 
+        $reportes = $this->model->getReportesPendientesConMotivo($pregunta['id']);
         $this->mostrarFormulario([
             'categoria_id' => (int) $pregunta['categoria_id'],
             'enunciado' => $pregunta['enunciado'],
             'estado' => $pregunta['estado'],
             'respuestas' => $respuestas,
+            'reportes' => $reportes,
+            'hay_reportes' => count($reportes) > 0,
         ], (int) $pregunta['id'], null);
     }
 
     // POST /editor/actualizar
     public function actualizar()
     {
-        $this->requiereEditor();
         $this->exigirPost();
         $this->validarCsrf();
 
@@ -208,8 +211,7 @@ class EditorController
             $this->mostrarFormulario($datos, $id, $error);
             return;
         }
-
-        $this->model->actualizar(
+            $this->model->actualizar(
             $id,
             $datos['categoria_id'],
             $datos['enunciado'],
@@ -236,16 +238,23 @@ class EditorController
 
     private function cambiarEstadoDesdePost(string $estado, string $mensaje)
     {
-        $this->requiereEditor();
+        $editorId = $this->requiereEditor();
         $this->exigirPost();
         $this->validarCsrf();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        if ($this->model->getPregunta($id) === null) {
+        $idPregunta = (int) ($_POST['id'] ?? 0);
+        $pregunta = $this->model->getPregunta($idPregunta);
+        if ($pregunta === null) {
+            $this->redirigir('/editor/show?error=no_encontrada');
+        }
+        if ($this->model->getPregunta($idPregunta) === null) {
             $this->redirigir('/editor/show?error=no_encontrada');
         }
 
-        $this->model->cambiarEstado($id, $estado);
+        $this->model->cambiarEstado($idPregunta, $estado);
+        if ($pregunta['estado'] === 'REPORTADA' && $estado !== 'REPORTADA') {
+            $this->model->marcarReportesResueltos($idPregunta, $editorId);
+        }
         $this->redirigir('/editor/show?ok=' . $mensaje);
     }
 
@@ -384,7 +393,13 @@ class EditorController
             ];
         }
 
+        $reportes = $esEdicion ? $this->model->getReportesPendientesConMotivo($preguntaId) : [];
+
         $this->render->renderiza('editorFormulario', array_merge($this->datosHeader(), [
+            'reportes' => $reportes,
+            'hay_reportes' => count($reportes) > 0,
+            'cantidad_reportes' => count($reportes),
+            'sin_reportes_registrados' => $esEdicion && $datos['estado'] === 'REPORTADA' && count($reportes) === 0,
             'titulo' => $esEdicion ? 'Modificar pregunta' : 'Nueva pregunta',
             'texto_boton' => $esEdicion ? 'Guardar cambios' : 'Crear pregunta',
             'es_edicion' => $esEdicion,

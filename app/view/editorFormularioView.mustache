@@ -6,20 +6,22 @@
     <meta name="theme-color" content="#091411">
     <title>{{titulo}} | Editor | Preguntones</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link href="/web2-unlam-tp-final/estilos/aplicacion.css" rel="stylesheet">
-    <link href="/web2-unlam-tp-final/estilos/editor.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/aplicacion.css" rel="stylesheet">
+    <link href="{{base_path_url}}/estilos/editor.css" rel="stylesheet">
 </head>
 <body class="editor-page">
 
-    {{> components/headerView}}
+{{> components/headerView}}
 
-    <main class="page-content">
+<main class="page-content">
 
-        <div>
-            <p class="eyebrow mb-0">Panel de editor</p>
-            <h1 class="page-title">{{titulo}}</h1>
-            <p class="page-subtitle mb-0">Completá el enunciado, cargá las 4 respuestas y marcá cuál es la correcta.</p>
-        </div>
+    <div>
+        <p class="eyebrow mb-0">Panel de editor</p>
+        <h1 class="page-title">{{titulo}}</h1>
+        <p class="page-subtitle mb-0">Completá el enunciado, cargá las 4 respuestas y marcá cuál es la correcta.</p>
+    </div>
+
+    <div class="editor-layout {{#hay_reportes}}con-lateral{{/hay_reportes}}{{#sin_reportes_registrados}}con-lateral{{/sin_reportes_registrados}}">
 
         <section class="panel editor-formulario">
 
@@ -94,7 +96,30 @@
             </form>
         </section>
 
-        {{> components/footerView}}
-    </main>
+        {{#hay_reportes}}
+            <aside class="panel editor-reportes" aria-labelledby="reportes-titulo">
+                <h2 id="reportes-titulo">Motivos del reporte ({{cantidad_reportes}})</h2>
+                {{#reportes}}
+                    <div class="editor-reporte">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <span class="fw-semibold">Reportado por {{usuario}}</span>
+                            <time class="small" style="color: var(--muted);">{{fecha_reporte}}</time>
+                        </div>
+                        <p class="mb-0" style="color: var(--muted);">{{motivo}}</p>
+                    </div>
+                {{/reportes}}
+            </aside>
+        {{/hay_reportes}}
+
+        {{#sin_reportes_registrados}}
+            <aside class="alert alert-secondary editor-reportes-aviso" role="status">
+                Esta pregunta está marcada como reportada pero no tiene motivos registrados.
+            </aside>
+        {{/sin_reportes_registrados}}
+
+    </div>
+
+    {{> components/footerView}}
+</main>
 </body>
 </html>
